@@ -1,0 +1,3507 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Marché Phone (by Joy)</title>
+    <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@600;700&family=Poppins:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <!-- Firebase Compat SDK v10.x pour le projet marche-phone -->
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+    <style>
+        /* Réinitialisation globale et typographie */
+        *, *::before, *::after {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Poppins', sans-serif;
+        }
+
+        /* Règles strictes pour empêcher 'Poppins' d'écraser les polices Font Awesome 6 */
+        .fa,
+        .fas,
+        .far,
+        .fal,
+        .fad,
+        .fab,
+        .fa-solid,
+        .fa-regular,
+        .fa-light,
+        .fa-duotone,
+        .fa-brands,
+        [class^="fa-"],
+        [class*=" fa-"] {
+            font-family: "Font Awesome 6 Free", "Font Awesome 6 Brands", "FontAwesome", sans-serif !important;
+            display: inline-block;
+            font-style: normal;
+            font-variant: normal;
+            text-rendering: auto;
+            line-height: 1;
+            -moz-osx-font-smoothing: grayscale;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        .fas,
+        .fa-solid {
+            font-family: "Font Awesome 6 Free", "FontAwesome", sans-serif !important;
+            font-weight: 900 !important;
+        }
+
+        .far,
+        .fa-regular {
+            font-family: "Font Awesome 6 Free", "FontAwesome", sans-serif !important;
+            font-weight: 400 !important;
+        }
+
+        .fab,
+        .fa-brands {
+            font-family: "Font Awesome 6 Brands", "FontAwesome", sans-serif !important;
+            font-weight: 400 !important;
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+
+        body {
+            background-color: #f4f5f7;
+            color: #1e2022;
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Bannière supérieure rouge */
+        .top-banner {
+            width: 100%;
+            background: linear-gradient(135deg, #d90429 0%, #ef233c 60%, #b8001f 100%);
+            color: #ffffff;
+            padding: 40px 20px 85px;
+            text-align: center;
+            position: relative;
+            clip-path: polygon(0 0, 100% 0, 100% 84%, 50% 100%, 0 84%);
+            box-shadow: 0 10px 25px rgba(217, 4, 41, 0.25);
+        }
+
+        .admin-login-btn {
+            position: absolute;
+            top: 15px;
+            right: 20px;
+            background: rgba(0, 0, 0, 0.45);
+            color: #ffffff;
+            border: 1.5px solid rgba(255, 255, 255, 0.65);
+            padding: 8px 16px;
+            border-radius: 22px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.25s ease;
+            z-index: 50;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+        }
+        .btn-quick-sell-phone {
+            background: linear-gradient(135deg, #f43f5e 0%, #e11d48 100%);
+            color: #ffffff;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 999px;
+            font-size: 0.85rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            box-shadow: 0 6px 18px rgba(225, 29, 72, 0.28);
+            transition: transform 0.2s ease, opacity 0.2s ease;
+        }
+        .btn-quick-sell-phone:hover {
+            transform: translateY(-2px);
+            opacity: 0.95;
+        }
+        .cat-svg-icon {
+            width: 30px;
+            height: 30px;
+            margin-bottom: 8px;
+            display: block;
+            flex-shrink: 0;
+        }
+
+        /* Barre d'état Firestore / Notifications globales */
+        }
+
+        .by-joy-tag {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.35rem;
+            color: #ffd700;
+            margin-left: 6px;
+            text-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+        }
+
+        .owner-contacts {
+            display: flex;
+            justify-content: center;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin: 12px auto 14px;
+            max-width: 980px;
+        }
+
+        .owner-link {
+            background: rgba(255, 255, 255, 0.18);
+            color: #ffffff;
+            text-decoration: none;
+            padding: 7px 15px;
+            border-radius: 25px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            border: 1px solid rgba(255, 255, 255, 0.4);
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.25s ease;
+            cursor: pointer;
+        }
+
+        .owner-link:hover {
+            background: #ffffff;
+            color: #d90429;
+            transform: translateY(-2px);
+        }
+
+        .owner-pub-link {
+            background: #ffd700;
+            color: #111111;
+            border-color: #ffd700;
+            font-weight: 700;
+        }
+
+        .owner-pub-link:hover {
+            background: #ffe55c;
+            color: #111111;
+        }
+
+        .owner-contact-pill-wrap {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+
+        .btn-top-edit-contact {
+            display: none;
+            margin-left: 4px;
+            background: #14161b;
+            color: #ffd700;
+            border: 1px solid #ffd700;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            font-size: 0.72rem;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: transform 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-top-edit-contact:hover {
+            background: #ffd700;
+            color: #14161b;
+            transform: scale(1.1);
+        }
+
+        body.admin-mode .btn-top-edit-contact {
+            display: inline-flex;
+        }
+
+        .top-admin-quick-bar {
+            display: none;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+            margin: 0 auto 12px;
+        }
+
+        body.admin-mode .top-admin-quick-bar {
+            display: flex;
+        }
+
+        .btn-top-owner-panel {
+            background: #14161b;
+            color: #ffd700;
+            border: 1.5px solid #ffd700;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.2s ease;
+        }
+
+        .btn-top-owner-panel:hover {
+            background: #ffd700;
+            color: #14161b;
+        }
+
+        .subtitle {
+            font-size: 1rem;
+            opacity: 0.95;
+            max-width: 780px;
+            margin: 0 auto;
+        }
+
+        /* Barre d'état de synchronisation Firestore */
+        .cloud-status-bar {
+            max-width: 1320px;
+            margin: 14px auto 0;
+            padding: 0 15px;
+        }
+
+        .cloud-status-inner {
+            background: #ffffff;
+            border-radius: 14px;
+            padding: 10px 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 10px;
+            font-size: 0.82rem;
+            border-left: 4px solid #198754;
+        }
+
+        .cloud-status-inner.warn {
+            border-left-color: #d90429;
+            background: #fff8f9;
+        }
+
+        .cloud-status-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-weight: 700;
+        }
+
+        /* Publicité 1 : Grande bannière sous le bandeau supérieur */
+        .wide-sponsor-section {
+            width: 100%;
+            margin: 16px 0 18px;
+            padding: 0 15px;
+        }
+
+        .wide-sponsor-box {
+            max-width: 1320px;
+            margin: 0 auto;
+            background: #14161b;
+            color: #ffffff;
+            border-radius: 22px;
+            overflow: hidden;
+            border: 2px solid #d90429;
+            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .wide-sponsor-box:hover {
+            transform: translateY(-2px);
+        }
+
+        .wide-sponsor-banner-img {
+            width: 100%;
+            height: 220px;
+            object-fit: cover;
+            display: block;
+            background: #1e222b;
+        }
+
+        .wide-sponsor-body {
+            padding: 18px 22px;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            gap: 14px;
+            background: linear-gradient(120deg, #16181e 0%, #252934 65%, #3a0912 100%);
+        }
+
+        .wide-sponsor-text {
+            flex: 1;
+            min-width: 260px;
+        }
+
+        .wide-sponsor-tag {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #ffd700;
+            color: #111111;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.78rem;
+            padding: 3px 12px;
+            border-radius: 20px;
+            margin-bottom: 8px;
+        }
+
+        .wide-sponsor-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.45rem;
+            margin-bottom: 4px;
+        }
+
+        .wide-sponsor-desc {
+            font-size: 0.92rem;
+            color: #dce0e8;
+        }
+
+        .wide-sponsor-links {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+        }
+
+        .sponsor-action-btn {
+            text-decoration: none;
+            color: #ffffff;
+            padding: 9px 13px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .sponsor-action-btn:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        .sponsor-phone { background: #1f242d; border: 1px solid rgba(255,255,255,0.2); }
+        .sponsor-fb { background: #1877f2; }
+        .sponsor-ig { background: #e1306c; }
+        .sponsor-email { background: #d90429; }
+
+        /* Disposition des Publicités 2 et 3 : 'sides' (gauche/droite) ou 'bottom' (en bas) */
+        .page-workspace {
+            max-width: 1380px;
+            margin: 0 auto 35px;
+            padding: 0 15px;
+        }
+
+        .page-workspace.layout-sides {
+            display: grid;
+            grid-template-columns: 240px minmax(0, 1fr) 240px;
+            gap: 18px;
+            align-items: start;
+        }
+
+        .page-workspace.layout-bottom {
+            display: block;
+        }
+
+        .side-ad-slot {
+            display: none;
+        }
+
+        .page-workspace.layout-sides .side-ad-slot {
+            display: block;
+            position: sticky;
+            top: 16px;
+        }
+
+        .bottom-ads-row {
+            display: none;
+        }
+
+        .page-workspace.layout-bottom .bottom-ads-row {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 18px;
+            margin-top: 28px;
+        }
+
+        .side-ad-card {
+            background: #14161b;
+            color: #ffffff;
+            border-radius: 20px;
+            overflow: hidden;
+            border: 2px solid #d90429;
+            box-shadow: 0 8px 22px rgba(0, 0, 0, 0.14);
+            cursor: pointer;
+            transition: transform 0.2s ease;
+        }
+
+        .side-ad-card:hover {
+            transform: translateY(-3px);
+        }
+
+        .side-ad-img {
+            width: 100%;
+            height: 155px;
+            object-fit: cover;
+            display: block;
+            background: #1e222b;
+        }
+
+        .side-ad-body {
+            padding: 14px;
+            background: linear-gradient(160deg, #16181e 0%, #232732 70%, #3a0912 100%);
+        }
+
+        .side-ad-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            align-self: flex-start;
+            background: #ffd700;
+            color: #111111;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.72rem;
+            padding: 3px 10px;
+            border-radius: 12px;
+            margin-bottom: 4px;
+        }
+        .side-ad-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.05rem;
+            margin-bottom: 6px;
+            line-height: 1.25;
+        }
+
+        .side-ad-desc {
+            font-size: 0.8rem;
+            color: #dce0e8;
+            line-height: 1.4;
+            margin-bottom: 10px;
+        }
+
+        .side-ad-links {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .side-ad-links .sponsor-action-btn {
+            width: 100%;
+            justify-content: center;
+            padding: 7px 10px;
+            font-size: 0.78rem;
+        }
+
+        /* Barre des catégories (6 onglets) */
+        .categories-bar {
+            display: grid;
+            grid-template-columns: repeat(6, 1fr);
+            gap: 12px;
+            max-width: 1200px;
+            margin: 10px auto 26px;
+            position: relative;
+            z-index: 10;
+        }
+
+        .category-card {
+            background: #ffffff;
+            border-radius: 18px;
+            padding: 16px 10px;
+            text-align: center;
+            cursor: pointer;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.08);
+            transition: all 0.25s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            border: 2px solid #ffffff;
+        }
+
+        .category-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(217, 4, 41, 0.16);
+        }
+
+        .category-card i {
+            font-size: 1.65rem;
+            color: #d90429;
+            margin-bottom: 8px;
+            transition: color 0.25s ease;
+        }
+
+        .category-card span {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.98rem;
+            color: #1e2022;
+            transition: color 0.25s ease;
+        }
+
+        .category-card small {
+            font-size: 0.72rem;
+            color: #6c757d;
+            margin-top: 2px;
+        }
+
+        .category-card.active {
+            background: #d90429;
+            border-color: #d90429;
+            transform: translateY(-4px);
+            box-shadow: 0 10px 24px rgba(217, 4, 41, 0.3);
+        }
+
+        .category-card.active i,
+        .category-card.active span,
+        .category-card.active small {
+            color: #ffffff;
+        }
+
+        /* Conteneur principal et onglets */
+        .container {
+            max-width: 1200px;
+            margin: 0 auto 20px;
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+            animation: fadeIn 0.3s ease;
+        }
+
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(8px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+
+        .section-header {
+            background: #ffffff;
+            padding: 16px 24px;
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            margin-bottom: 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+            gap: 15px;
+            border-left: 6px solid #d90429;
+        }
+
+        .section-header h2 {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.45rem;
+            color: #1e2022;
+        }
+
+        .section-header h2 i {
+            color: #d90429;
+            margin-right: 8px;
+        }
+
+        .btn-toggle-form {
+            background: #d90429;
+            color: #ffffff;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 12px;
+            font-family: 'Poppins', sans-serif;
+            font-weight: 600;
+            font-size: 0.9rem;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            transition: background 0.2s ease, transform 0.2s ease;
+        }
+
+        .btn-toggle-form:hover {
+            background: #b8001f;
+            transform: scale(1.02);
+        }
+
+        /* Formulaire de publication */
+        .publish-box {
+            display: none;
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 18px;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.08);
+            margin-bottom: 30px;
+            border: 2px solid #ffe5e9;
+        }
+
+        .publish-box.open {
+            display: block;
+        }
+
+        .publish-box h3 {
+            font-family: 'Fredoka', sans-serif;
+            color: #d90429;
+            margin-bottom: 16px;
+            font-size: 1.25rem;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 14px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+        }
+
+        .form-group.full {
+            grid-column: span 2;
+        }
+
+        .form-group label {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #343a40;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            padding: 11px 14px;
+            border: 1.5px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 0.92rem;
+            transition: border-color 0.2s ease;
+        }
+
+        .form-group input:focus,
+        .form-group select:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #d90429;
+        }
+
+        .compression-info {
+            font-size: 0.78rem;
+            color: #146c43;
+            font-weight: 600;
+            margin-top: 3px;
+        }
+
+        .btn-submit {
+            background: #1e2022;
+            color: #ffffff;
+            border: none;
+            padding: 12px 18px;
+            border-radius: 12px;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1rem;
+            cursor: pointer;
+            transition: background 0.2s ease;
+        }
+
+        .form-grid .btn-submit {
+            grid-column: span 2;
+            padding: 14px;
+        }
+
+        .btn-submit:hover {
+            background: #d90429;
+        }
+
+        /* Grille des annonces */
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+            gap: 22px;
+        }
+
+        .item-card {
+            background: #ffffff;
+            border-radius: 18px;
+            overflow: hidden;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            transition: transform 0.25s ease, box-shadow 0.25s ease;
+            border: 1px solid #eceef2;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            cursor: pointer;
+        }
+
+        .item-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.11);
+        }
+
+        .btn-admin-delete {
+            display: none;
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background: #dc3545;
+            color: #ffffff;
+            border: 2px solid #ffffff;
+            padding: 6px 12px;
+            border-radius: 10px;
+            font-size: 0.8rem;
+            font-weight: 700;
+            cursor: pointer;
+            z-index: 15;
+            box-shadow: 0 4px 12px rgba(220, 53, 69, 0.45);
+        }
+
+        .btn-admin-delete:hover {
+            background: #a71d2a;
+            transform: scale(1.05);
+        }
+
+        body.admin-mode .btn-admin-delete {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .card-img-wrapper {
+            width: 100%;
+            height: 200px;
+            background: #f8f9fa;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .card-img-wrapper img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .etat-badge {
+            position: absolute;
+            top: 12px;
+            left: 12px;
+            background: #d90429;
+            color: #ffffff;
+            font-size: 0.75rem;
+            font-weight: 700;
+            padding: 4px 12px;
+            border-radius: 20px;
+            box-shadow: 0 3px 8px rgba(0, 0, 0, 0.15);
+            z-index: 6;
+        }
+
+        .sold-overlay {
+            display: none;
+            position: absolute;
+            inset: 0;
+            background: rgba(30, 32, 34, 0.78);
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.8rem;
+            letter-spacing: 2px;
+            align-items: center;
+            justify-content: center;
+            z-index: 5;
+        }
+
+        .item-card.is-sold .sold-overlay {
+            display: flex;
+        }
+
+        .card-body {
+            padding: 18px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .card-title {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.2rem;
+            color: #1e2022;
+            margin-bottom: 4px;
+        }
+
+        .card-model {
+            font-size: 0.85rem;
+            font-weight: 600;
+            color: #d90429;
+            margin-bottom: 8px;
+        }
+
+        .card-price {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.35rem;
+            color: #198754;
+            margin-bottom: 10px;
+        }
+
+        .card-desc {
+            font-size: 0.88rem;
+            color: #555;
+            margin-bottom: 15px;
+            line-height: 1.45;
+            flex: 1;
+        }
+
+        .open-details-hint {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #d90429;
+            margin-bottom: 10px;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .contact-actions {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding-top: 12px;
+            border-top: 1px dashed #dee2e6;
+        }
+
+        .contact-btn {
+            flex: 1;
+            min-width: 110px;
+            text-decoration: none;
+            padding: 9px 10px;
+            border-radius: 10px;
+            font-size: 0.82rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 6px;
+            color: #ffffff;
+            transition: opacity 0.2s ease, transform 0.2s ease;
+        }
+
+        .contact-btn:hover {
+            opacity: 0.92;
+            transform: translateY(-1px);
+        }
+
+        .btn-phone { background: #1e2022; }
+        .btn-whatsapp { background: #25d366; }
+        .btn-facebook { background: #1877f2; }
+        .btn-maps { background: #d90429; }
+
+        .seller-control {
+            margin-top: 10px;
+            text-align: right;
+        }
+
+        .btn-mark-sold {
+            background: transparent;
+            border: 1px solid #dc3545;
+            color: #dc3545;
+            font-size: 0.78rem;
+            font-weight: 600;
+            padding: 4px 10px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .btn-mark-sold:hover {
+            background: #dc3545;
+            color: #ffffff;
+        }
+
+        /* Section Cote & Prix Marché DZ */
+        .cote-toolbar {
+            background: #ffffff;
+            padding: 16px 20px;
+            border-radius: 16px;
+            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.05);
+            margin-bottom: 20px;
+            display: grid;
+            grid-template-columns: 1fr auto;
+            gap: 12px;
+            align-items: center;
+        }
+
+        .cote-filters {
+            display: grid;
+            grid-template-columns: 1.5fr 1fr;
+            gap: 12px;
+        }
+
+        .cote-filters input,
+        .cote-filters select {
+            padding: 10px 14px;
+            border: 1.5px solid #dee2e6;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .cote-filters input:focus,
+        .cote-filters select:focus {
+            outline: none;
+            border-color: #d90429;
+        }
+
+        .cote-admin-panel {
+            display: none;
+            background: #ffffff;
+            padding: 22px;
+            border-radius: 18px;
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
+            margin-bottom: 24px;
+            border: 2px solid #ffe5e9;
+        }
+
+        body.admin-mode .cote-admin-panel.open {
+            display: block;
+        }
+
+        .cote-admin-panel h3 {
+            font-family: 'Fredoka', sans-serif;
+            color: #d90429;
+            margin-bottom: 14px;
+            font-size: 1.2rem;
+        }
+
+        .cote-table-wrapper {
+            background: #ffffff;
+            border-radius: 18px;
+            box-shadow: 0 6px 18px rgba(0, 0, 0, 0.06);
+            overflow-x: auto;
+            border: 1px solid #eceef2;
+        }
+
+        .cote-table {
+            width: 100%;
+            border-collapse: collapse;
+            min-width: 720px;
+            text-align: left;
+        }
+
+        .cote-table th {
+            background: #1e2022;
+            color: #ffffff;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.92rem;
+            padding: 14px 16px;
+            white-space: nowrap;
+        }
+
+        .cote-table td {
+            padding: 14px 16px;
+            border-bottom: 1px solid #eceef2;
+            font-size: 0.88rem;
+            color: #2b2d42;
+            vertical-align: middle;
+        }
+
+        .cote-table tr:last-child td {
+            border-bottom: none;
+        }
+
+        .cote-table tr:hover td {
+            background: #fff8f9;
+        }
+
+        .cote-price-badge {
+            display: inline-block;
+            background: #e6f7ed;
+            color: #146c43;
+            font-family: 'Fredoka', sans-serif;
+            font-size: 0.95rem;
+            padding: 5px 12px;
+            border-radius: 10px;
+            border: 1px solid #badbcc;
+            white-space: nowrap;
+        }
+
+        .cote-etat-tag {
+            display: inline-block;
+            background: #ffe5e9;
+            color: #d90429;
+            font-size: 0.78rem;
+            font-weight: 700;
+            padding: 4px 10px;
+            border-radius: 20px;
+            white-space: nowrap;
+        }
+
+        .cote-actions-cell {
+            display: none;
+            gap: 6px;
+            flex-wrap: wrap;
+        }
+
+        .cote-admin-col {
+            display: none;
+        }
+
+        body.admin-mode .cote-admin-col {
+            display: table-cell;
+        }
+
+        body.admin-mode .cote-actions-cell {
+            display: flex;
+        }
+
+        .btn-cote-edit {
+            background: #1e2022;
+            color: #ffffff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-cote-edit:hover {
+            background: #d90429;
+        }
+
+        .btn-cote-del {
+            background: #dc3545;
+            color: #ffffff;
+            border: none;
+            padding: 6px 10px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+        }
+
+        .btn-cote-del:hover {
+            background: #a71d2a;
+        }
+
+        /* Modales et notifications sans alert()/confirm() */
+        .custom-modal {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(0, 0, 0, 0.75);
+            z-index: 9999;
+            align-items: center;
+            justify-content: center;
+            padding: 15px;
+        }
+
+        .custom-modal.open {
+            display: flex;
+        }
+
+        .modal-card {
+            background: #ffffff;
+            padding: 25px;
+            border-radius: 20px;
+            max-width: 640px;
+            width: 100%;
+            box-shadow: 0 15px 40px rgba(0, 0, 0, 0.3);
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+
+        .modal-card h3 {
+            font-family: 'Fredoka', sans-serif;
+            color: #d90429;
+            margin-top: 4px;
+        }
+
+        .modal-divider {
+            border: 0;
+            border-top: 1px dashed #dee2e6;
+            margin: 8px 0;
+        }
+
+        .modal-card label {
+            font-size: 0.82rem;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .modal-card input,
+        .modal-card select,
+        .modal-card textarea {
+            padding: 10px 12px;
+            border: 1.5px solid #ced4da;
+            border-radius: 10px;
+            font-size: 0.9rem;
+        }
+
+        .feedback-banner {
+            display: none;
+            padding: 11px 14px;
+            border-radius: 10px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            line-height: 1.45;
+        }
+
+        .feedback-banner.show {
+            display: block;
+        }
+
+        .feedback-banner.error {
+            background: #ffe5e9;
+            color: #b8001f;
+            border: 1px solid #f5b7c2;
+        }
+
+        .feedback-banner.success {
+            background: #e6f7ed;
+            color: #146c43;
+            border: 1px solid #badbcc;
+        }
+
+        .admin-ad-block {
+            background: #f8f9fa;
+            border: 1.5px solid #e9ecef;
+            border-radius: 14px;
+            padding: 14px;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .admin-ad-block-header {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .admin-ad-block-header h4 {
+            font-family: 'Fredoka', sans-serif;
+            color: #1e2022;
+            font-size: 1rem;
+        }
+
+        .btn-delete-ad {
+            background: #dc3545;
+            color: #ffffff;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 8px;
+            font-size: 0.78rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .btn-delete-ad:hover {
+            background: #a71d2a;
+        }
+
+        .detail-img {
+            width: 100%;
+            height: 240px;
+            object-fit: cover;
+            border-radius: 14px;
+            background: #f4f5f7;
+        }
+
+        .detail-meta {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 0.85rem;
+            font-weight: 600;
+        }
+
+        .detail-pill {
+            background: #ffe5e9;
+            color: #d90429;
+            padding: 4px 12px;
+            border-radius: 20px;
+        }
+
+        .detail-price-box {
+            font-family: 'Fredoka', sans-serif;
+            font-size: 1.5rem;
+            color: #198754;
+        }
+
+        .detail-desc-box {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 12px;
+            color: #333;
+            font-size: 0.92rem;
+            line-height: 1.5;
+        }
+
+        .visitor-admin-footer {
+            margin-top: 6px;
+            padding-top: 10px;
+            border-top: 1px dashed #dee2e6;
+            display: flex;
+            justify-content: flex-end;
+        }
+
+        .btn-subtle-admin {
+            background: transparent;
+            border: none;
+            color: #6c757d;
+            font-size: 0.78rem;
+            font-weight: 600;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 4px 8px;
+            border-radius: 8px;
+            transition: color 0.2s ease, background 0.2s ease;
+        }
+
+        .btn-subtle-admin:hover {
+            color: #d90429;
+            background: #ffe5e9;
+        }
+
+        @media (max-width: 1120px) {
+            .page-workspace.layout-sides {
+                grid-template-columns: 1fr;
+            }
+            .page-workspace.layout-sides .side-ad-slot {
+                display: none;
+            }
+            .page-workspace.layout-sides .bottom-ads-row {
+                display: grid;
+                grid-template-columns: repeat(2, 1fr);
+                gap: 18px;
+                margin-top: 24px;
+            }
+        }
+
+        @media (max-width: 900px) {
+            .categories-bar {
+                grid-template-columns: repeat(3, 1fr);
+            }
+            .wide-sponsor-banner-img {
+                height: 170px;
+            }
+            .cote-toolbar {
+                grid-template-columns: 1fr;
+            }
+            .cote-filters {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 600px) {
+            .main-title {
+                font-size: 2rem;
+            }
+            .categories-bar {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 10px;
+            }
+            .page-workspace.layout-bottom .bottom-ads-row,
+            .page-workspace.layout-sides .bottom-ads-row {
+                grid-template-columns: 1fr;
+            }
+            .form-grid,
+            .cote-filters {
+                grid-template-columns: 1fr;
+            }
+            .form-group.full,
+            .form-grid .btn-submit {
+                grid-column: span 1;
+            }
+            .admin-login-btn {
+                top: 10px;
+                right: 10px;
+                padding: 6px 12px;
+                font-size: 0.76rem;
+            }
+            .top-banner {
+                padding: 48px 14px 75px;
+            }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Bannière supérieure rouge -->
+    <header class="top-banner">
+        <button type="button" class="admin-login-btn" id="adminToggleBtn" onclick="openAdminModal()">
+            <i class="fa-solid fa-lock"></i> <span id="adminBtnLabel">Admin</span>
+        </button>
+
+        <h1 class="main-title">
+            Bienvenue sur <span class="brand-highlight">Marché Phone</span>
+            <span class="by-joy-tag">(by Joy)</span>
+        </h1>
+
+        <div class="top-admin-quick-bar" id="topAdminQuickBar">
+            <button type="button" class="btn-top-owner-panel" onclick="openOwnerContactsEditor()">
+                <i class="fa-solid fa-address-book"></i> Modifier Numéro & Liens Propriétaire
+            </button>
+            <button type="button" class="btn-top-owner-panel" onclick="openAdminModal()">
+                <i class="fa-solid fa-sliders"></i> Publicités, Cote DZ & Sécurité
+            </button>
+        </div>
+
+        <div class="owner-contacts" id="ownerContactsBar"></div>
+        <p class="subtitle">
+            Achetez et vendez vos téléphones, PC/tablettes/laptops, accessoires, logiciels et trouvez les boutiques
+        </p>
+    </header>
+
+    <!-- Barre d'état de synchronisation Firestore -->
+    <div class="cloud-status-bar">
+        <div class="cloud-status-inner" id="cloudStatusBox">
+            <div class="cloud-status-badge" id="cloudStatusText">
+                <i class="fa-solid fa-circle-check" style="color:#198754;"></i>
+                <span>Connexion à Firestore (marche-phone) en cours...</span>
+            </div>
+            <div id="globalFeedbackBanner" class="feedback-banner" role="alert"></div>
+        </div>
+    </div>
+
+    <!-- Publicité 1 : Grande bannière sous le bandeau supérieur -->
+    <section class="wide-sponsor-section" id="wideSponsorSection"></section>
+
+    <!-- Espace de travail principal avec Publicités 2 et 3 (côtés ou bas) -->
+    <div class="page-workspace layout-sides" id="pageWorkspace">
+        <aside class="side-ad-slot" id="leftAdSlot"></aside>
+
+        <main class="main-content-column">
+            <!-- Barre des 6 catégories avec icônes SVG nettes (jamais de carrés vides) -->
+            <nav class="categories-bar" aria-label="Catégories">
+                <div class="category-card active" data-tab="phones" onclick="openTab('phones')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="6" y="2" width="12" height="20" rx="2" ry="2"></rect>
+                        <line x1="12" y1="18" x2="12.01" y2="18"></line>
+                    </svg>
+                    <span>Téléphones</span>
+                    <small>Achat & Vente</small>
+                </div>
+                <div class="category-card" data-tab="accessories" onclick="openTab('accessories')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 18v-6a9 9 0 0 1 18 0v6"></path>
+                        <path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"></path>
+                    </svg>
+                    <span>Accessoires</span>
+                    <small>Écouteurs, Chargeurs...</small>
+                </div>
+                <div class="category-card" data-tab="laptops" onclick="openTab('laptops')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <rect x="3" y="4" width="18" height="12" rx="2" ry="2"></rect>
+                        <line x1="2" y1="20" x2="22" y2="20"></line>
+                    </svg>
+                    <span>PC & Tablettes</span>
+                    <small>Laptops, PC, Tablettes</small>
+                </div>
+                <div class="category-card" data-tab="software" onclick="openTab('software')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <polyline points="16 18 22 12 16 6"></polyline>
+                        <polyline points="8 6 2 12 8 18"></polyline>
+                    </svg>
+                    <span>Logiciels</span>
+                    <small>Programmes & Paiement</small>
+                </div>
+                <div class="category-card" data-tab="shops" onclick="openTab('shops')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"></path>
+                        <polyline points="9 22 9 12 15 12 15 22"></polyline>
+                    </svg>
+                    <span>Boutiques</span>
+                    <small>Magasins & Google Maps</small>
+                </div>
+                <div class="category-card" data-tab="cote" onclick="openTab('cote')">
+                    <svg class="cat-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                        <path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"></path>
+                        <line x1="7" y1="7" x2="7.01" y2="7"></line>
+                    </svg>
+                    <span>Cote / Prix Marché</span>
+                    <small>Cote & Prix DZ</small>
+                </div>
+            </nav>
+
+            <div class="container">
+                <!-- ONGLET 1 : TÉLÉPHONES -->
+                <section id="phones" class="tab-content active">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-mobile-screen-button"></i> Téléphones disponibles</h2>
+                        <button type="button" class="btn-toggle-form" onclick="togglePublishForm('phones')">
+                            <i class="fa-solid fa-plus-circle"></i> Publier un téléphone
+                        </button>
+                    </div>
+
+                    <div id="form-phones" class="publish-box">
+                        <h3>Publier une annonce de téléphone</h3>
+                        <form class="form-grid" onsubmit="handlePublishSubmit(event, 'phones')">
+                            <div class="form-group">
+                                <label>Titre de l'annonce *</label>
+                                <input type="text" id="phones-title" required placeholder="Ex: iPhone 14 Pro Max 256Go">
+                            </div>
+                            <div class="form-group">
+                                <label>Modèle / Capacité *</label>
+                                <input type="text" id="phones-model" required placeholder="Ex: Apple iPhone 14 Pro Max - 256Go">
+                            </div>
+                            <div class="form-group">
+                                <label>Prix (DA) *</label>
+                                <input type="text" id="phones-price" required placeholder="Ex: 165 000 DA">
+                            </div>
+                            <div class="form-group">
+                                <label>État *</label>
+                                <select id="phones-etat">
+                                    <option value="Neuf">Neuf</option>
+                                    <option value="Occasion - Très bon état">Occasion - Très bon état</option>
+                                    <option value="Occasion - Bon état">Occasion - Bon état</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Numéro de téléphone *</label>
+                                <input type="tel" id="phones-phone" required placeholder="Ex: 0669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien WhatsApp (optionnel)</label>
+                                <input type="text" id="phones-whatsapp" placeholder="Ex: 213669654287 ou https://wa.me/...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Lien Facebook (optionnel)</label>
+                                <input type="url" id="phones-facebook" placeholder="https://facebook.com/...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Photo du téléphone (compression automatique &lt; 1 Mo)</label>
+                                <input type="file" id="phones-image" accept="image/*" onchange="previewCompressedImage(this, 'phones-img-info')">
+                                <div class="compression-info" id="phones-img-info"></div>
+                            </div>
+                            <div class="form-group full">
+                                <label>Description *</label>
+                                <textarea id="phones-desc" rows="3" required placeholder="Batterie, accessoires inclus, wilaya, détails..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Publier l'annonce</button>
+                        </form>
+                    </div>
+
+                    <div id="grid-phones" class="items-grid"></div>
+                </section>
+
+                <!-- ONGLET 2 : ACCESSOIRES -->
+                <section id="accessories" class="tab-content">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-headphones"></i> Accessoires</h2>
+                        <button type="button" class="btn-toggle-form" onclick="togglePublishForm('accessories')">
+                            <i class="fa-solid fa-plus-circle"></i> Publier un accessoire
+                        </button>
+                    </div>
+
+                    <div id="form-accessories" class="publish-box">
+                        <h3>Publier une annonce d'accessoire</h3>
+                        <form class="form-grid" onsubmit="handlePublishSubmit(event, 'accessories')">
+                            <div class="form-group">
+                                <label>Nom de l'accessoire *</label>
+                                <input type="text" id="accessories-title" required placeholder="Ex: AirPods Pro 2 USB-C">
+                            </div>
+                            <div class="form-group">
+                                <label>Compatibilité / Marque *</label>
+                                <input type="text" id="accessories-model" required placeholder="Ex: Apple / Universel">
+                            </div>
+                            <div class="form-group">
+                                <label>Prix (DA) *</label>
+                                <input type="text" id="accessories-price" required placeholder="Ex: 6 500 DA">
+                            </div>
+                            <div class="form-group">
+                                <label>État *</label>
+                                <select id="accessories-etat">
+                                    <option value="Neuf">Neuf</option>
+                                    <option value="Occasion - Très bon état">Occasion - Très bon état</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Numéro de téléphone *</label>
+                                <input type="tel" id="accessories-phone" required placeholder="Ex: 0669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien WhatsApp (optionnel)</label>
+                                <input type="text" id="accessories-whatsapp" placeholder="Ex: 213669654287">
+                            </div>
+                            <div class="form-group full">
+                                <label>Lien Facebook (optionnel)</label>
+                                <input type="url" id="accessories-facebook" placeholder="https://facebook.com/...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Photo de l'accessoire (compression automatique &lt; 1 Mo)</label>
+                                <input type="file" id="accessories-image" accept="image/*" onchange="previewCompressedImage(this, 'accessories-img-info')">
+                                <div class="compression-info" id="accessories-img-info"></div>
+                            </div>
+                            <div class="form-group full">
+                                <label>Description *</label>
+                                <textarea id="accessories-desc" rows="3" required placeholder="Détails sur le produit, disponibilité..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Publier l'accessoire</button>
+                        </form>
+                    </div>
+
+                    <div id="grid-accessories" class="items-grid"></div>
+                </section>
+
+                <!-- ONGLET 3 : PC & TABLETTES -->
+                <section id="laptops" class="tab-content">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-laptop"></i> PC & Tablettes</h2>
+                        <button type="button" class="btn-toggle-form" onclick="togglePublishForm('laptops')">
+                            <i class="fa-solid fa-plus-circle"></i> Publier un PC / Tablette
+                        </button>
+                    </div>
+
+                    <div id="form-laptops" class="publish-box">
+                        <h3>Publier un PC portable ou une tablette</h3>
+                        <form class="form-grid" onsubmit="handlePublishSubmit(event, 'laptops')">
+                            <div class="form-group">
+                                <label>Titre de l'annonce *</label>
+                                <input type="text" id="laptops-title" required placeholder="Ex: MacBook Air M2 16Go / 512Go">
+                            </div>
+                            <div class="form-group">
+                                <label>Configuration / Modèle *</label>
+                                <input type="text" id="laptops-model" required placeholder="Ex: Apple M2, 16GB RAM, 512GB SSD">
+                            </div>
+                            <div class="form-group">
+                                <label>Prix (DA) *</label>
+                                <input type="text" id="laptops-price" required placeholder="Ex: 245 000 DA">
+                            </div>
+                            <div class="form-group">
+                                <label>État *</label>
+                                <select id="laptops-etat">
+                                    <option value="Neuf">Neuf</option>
+                                    <option value="Occasion - Très bon état">Occasion - Très bon état</option>
+                                    <option value="Occasion - Bon état">Occasion - Bon état</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Numéro de téléphone *</label>
+                                <input type="tel" id="laptops-phone" required placeholder="Ex: 0669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien WhatsApp (optionnel)</label>
+                                <input type="text" id="laptops-whatsapp" placeholder="Ex: 213669654287">
+                            </div>
+                            <div class="form-group full">
+                                <label>Lien Facebook (optionnel)</label>
+                                <input type="url" id="laptops-facebook" placeholder="https://facebook.com/...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Photo du PC / Tablette (compression automatique &lt; 1 Mo)</label>
+                                <input type="file" id="laptops-image" accept="image/*" onchange="previewCompressedImage(this, 'laptops-img-info')">
+                                <div class="compression-info" id="laptops-img-info"></div>
+                            </div>
+                            <div class="form-group full">
+                                <label>Description *</label>
+                                <textarea id="laptops-desc" rows="3" required placeholder="État de la batterie, chargeur, wilaya..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Publier l'annonce</button>
+                        </form>
+                    </div>
+
+                    <div id="grid-laptops" class="items-grid"></div>
+                </section>
+
+                <!-- ONGLET 4 : LOGICIELS -->
+                <section id="software" class="tab-content">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-code"></i> Logiciels & Services</h2>
+                        <button type="button" class="btn-toggle-form" onclick="togglePublishForm('software')">
+                            <i class="fa-solid fa-plus-circle"></i> Publier un logiciel / service
+                        </button>
+                    </div>
+
+                    <div id="form-software" class="publish-box">
+                        <h3>Publier un logiciel ou service numérique</h3>
+                        <form class="form-grid" onsubmit="handlePublishSubmit(event, 'software')">
+                            <div class="form-group">
+                                <label>Nom du logiciel / service *</label>
+                                <input type="text" id="software-title" required placeholder="Ex: Licence Windows 11 Pro / Activation">
+                            </div>
+                            <div class="form-group">
+                                <label>Type / Plateforme *</label>
+                                <input type="text" id="software-model" required placeholder="Ex: Windows / macOS / Android / iOS">
+                            </div>
+                            <div class="form-group">
+                                <label>Tarif (DA) *</label>
+                                <input type="text" id="software-price" required placeholder="Ex: 2 500 DA">
+                            </div>
+                            <div class="form-group">
+                                <label>Type d'offre *</label>
+                                <select id="software-etat">
+                                    <option value="Licence Officielle">Licence Officielle</option>
+                                    <option value="Service Rapide">Service Rapide</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Numéro de téléphone *</label>
+                                <input type="tel" id="software-phone" required placeholder="Ex: 0669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien WhatsApp (optionnel)</label>
+                                <input type="text" id="software-whatsapp" placeholder="Ex: 213669654287">
+                            </div>
+                            <div class="form-group full">
+                                <label>Lien Facebook (optionnel)</label>
+                                <input type="url" id="software-facebook" placeholder="https://facebook.com/...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Visuel / Capture (compression automatique &lt; 1 Mo)</label>
+                                <input type="file" id="software-image" accept="image/*" onchange="previewCompressedImage(this, 'software-img-info')">
+                                <div class="compression-info" id="software-img-info"></div>
+                            </div>
+                            <div class="form-group full">
+                                <label>Description *</label>
+                                <textarea id="software-desc" rows="3" required placeholder="Détails de la licence ou du service proposé..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Publier l'offre</button>
+                        </form>
+                    </div>
+
+                    <div id="grid-software" class="items-grid"></div>
+                </section>
+
+                <!-- ONGLET 5 : BOUTIQUES -->
+                <section id="shops" class="tab-content">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-store"></i> Boutiques</h2>
+                        <button type="button" class="btn-toggle-form" onclick="togglePublishForm('shops')">
+                            <i class="fa-solid fa-plus-circle"></i> Ajouter une boutique
+                        </button>
+                    </div>
+
+                    <div id="form-shops" class="publish-box">
+                        <h3>Ajouter une boutique</h3>
+                        <form class="form-grid" onsubmit="handlePublishSubmit(event, 'shops')">
+                            <div class="form-group">
+                                <label>Nom de la boutique *</label>
+                                <input type="text" id="shops-title" required placeholder="Ex: Joy Tech Store">
+                            </div>
+                            <div class="form-group">
+                                <label>Spécialité / Adresse *</label>
+                                <input type="text" id="shops-model" required placeholder="Ex: Smartphones & Accessoires - Alger Centre">
+                            </div>
+                            <div class="form-group">
+                                <label>Horaires d'ouverture *</label>
+                                <input type="text" id="shops-price" required placeholder="Ex: 09h00 - 20h00">
+                            </div>
+                            <div class="form-group">
+                                <label>Statut *</label>
+                                <select id="shops-etat">
+                                    <option value="Boutique Vérifiée">Boutique Vérifiée</option>
+                                    <option value="Ouvert Aujourd'hui">Ouvert Aujourd'hui</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Numéro de téléphone *</label>
+                                <input type="tel" id="shops-phone" required placeholder="Ex: 0669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien WhatsApp (optionnel)</label>
+                                <input type="text" id="shops-whatsapp" placeholder="Ex: 213669654287">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien Facebook (optionnel)</label>
+                                <input type="url" id="shops-facebook" placeholder="https://facebook.com/...">
+                            </div>
+                            <div class="form-group">
+                                <label>Lien Google Maps (optionnel)</label>
+                                <input type="url" id="shops-maps" placeholder="https://maps.google.com/?q=...">
+                            </div>
+                            <div class="form-group full">
+                                <label>Photo de la boutique (compression automatique &lt; 1 Mo)</label>
+                                <input type="file" id="shops-image" accept="image/*" onchange="previewCompressedImage(this, 'shops-img-info')">
+                                <div class="compression-info" id="shops-img-info"></div>
+                            </div>
+                            <div class="form-group full">
+                                <label>Description de la boutique *</label>
+                                <textarea id="shops-desc" rows="3" required placeholder="Services proposés, réparation, livraison..."></textarea>
+                            </div>
+                            <button type="submit" class="btn-submit"><i class="fa-solid fa-paper-plane"></i> Enregistrer la boutique</button>
+                        </form>
+                    </div>
+
+                    <div id="grid-shops" class="items-grid"></div>
+                </section>
+
+                <!-- ONGLET 6 : COTE / PRIX MARCHÉ DZ -->
+                <section id="cote" class="tab-content">
+                    <div class="section-header">
+                        <h2><i class="fa-solid fa-tags"></i> Cote / Prix Marché DZ</h2>
+                        <button type="button" class="btn-toggle-form" id="btnToggleCoteAdmin" onclick="toggleCoteAdminPanel()" style="display:none;">
+                            <i class="fa-solid fa-plus-circle"></i> Ajouter / Modifier une Cote
+                        </button>
+                    </div>
+
+                    <div id="coteAdminPanel" class="cote-admin-panel">
+                        <h3 id="coteFormTitle">Ajouter une estimation au tableau Cote DZ</h3>
+                        <form class="form-grid" onsubmit="saveCoteItem(event)">
+                            <input type="hidden" id="coteEditId">
+                            <div class="form-group">
+                                <label>Modèle / Appareil *</label>
+                                <input type="text" id="coteModel" required placeholder="Ex: iPhone 15 Pro 256Go">
+                            </div>
+                            <div class="form-group">
+                                <label>Marque / Catégorie *</label>
+                                <input type="text" id="coteBrand" required placeholder="Ex: Apple / Samsung / Xiaomi / PC">
+                            </div>
+                            <div class="form-group">
+                                <label>État *</label>
+                                <select id="coteEtat">
+                                    <option value="Neuf / Scellé">Neuf / Scellé</option>
+                                    <option value="Occasion - Très bon état">Occasion - Très bon état</option>
+                                    <option value="Occasion - Bon état">Occasion - Bon état</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>Fourchette / Prix estimé (DA) *</label>
+                                <input type="text" id="cotePrice" required placeholder="Ex: 195 000 - 210 000 DA">
+                            </div>
+                            <div class="form-group full">
+                                <label>Note marché (batterie, cabas, tendance...)</label>
+                                <input type="text" id="coteNote" placeholder="Ex: Forte demande en Algérie, vérifier True Tone & batterie">
+                            </div>
+                            <button type="submit" class="btn-submit" id="coteSubmitBtn">
+                                <i class="fa-solid fa-floppy-disk"></i> Enregistrer dans Firestore
+                            </button>
+                        </form>
+                    </div>
+
+                    <div class="cote-toolbar">
+                        <div class="cote-filters">
+                            <input type="text" id="coteSearchInput" oninput="renderCoteTable()" placeholder="Rechercher un modèle, marque ou note...">
+                            <select id="coteEtatFilter" onchange="renderCoteTable()">
+                                <option value="">Tous les états</option>
+                                <option value="Neuf / Scellé">Neuf / Scellé</option>
+                                <option value="Occasion - Très bon état">Occasion - Très bon état</option>
+                                <option value="Occasion - Bon état">Occasion - Bon état</option>
+                            </select>
+                        </div>
+                        <div style="font-size:0.82rem; color:#555; font-weight:600;">
+                            <i class="fa-solid fa-database" style="color:#d90429;"></i> Mis à jour en direct via Firestore
+                        </div>
+                    </div>
+
+                    <div class="cote-table-wrapper">
+                        <table class="cote-table">
+                            <thead>
+                                <tr>
+                                    <th>Modèle</th>
+                                    <th>Marque</th>
+                                    <th>État</th>
+                                    <th>Prix Estimé (DA)</th>
+                                    <th>Observation</th>
+                                    <th class="cote-admin-col">Actions Admin</th>
+                                </tr>
+                            </thead>
+                            <tbody id="coteTableBody"></tbody>
+                        </table>
+                    </div>
+                </section>
+
+                <!-- Bouton rapide d'action "Vendre un Téléphone" aligné en bas à droite -->
+                <div style="display:flex; justify-content:flex-end; margin-top:22px;">
+                    <button type="button" class="btn-quick-sell-phone" onclick="openQuickSellPhoneForm()">
+                        <i class="fa-solid fa-circle-dot"></i> Vendre un Téléphone
+                    </button>
+                </div>
+            </div>
+
+            <!-- Publicités 2 et 3 en bas (affichées quand layout = 'bottom' ou sur écrans étroits) -->
+            <div class="bottom-ads-row" id="bottomAdsRow"></div>
+        </main>
+
+        <aside class="side-ad-slot" id="rightAdSlot"></aside>
+    </div>
+
+    <!-- MODALE DÉTAILS ANNONCE -->
+    <div id="detailModal" class="custom-modal" onclick="closeModalOnBackdrop(event, 'detailModal')">
+        <div class="modal-card">
+            <div style="display:flex; justify-content:space-between; align-items:center;">
+                <h3 id="detailTitle">Détails de l'annonce</h3>
+                <button type="button" onclick="closeModal('detailModal')" style="background:#eee; border:none; width:34px; height:34px; border-radius:50%; cursor:pointer; font-weight:bold;">✕</button>
+            </div>
+            <img id="detailImg" class="detail-img" src="" alt="" onerror="this.onerror=null;this.src='https://placehold.co/600x320/1e2022/ffffff?text=March%C3%A9+Phone';">
+            <div class="detail-meta">
+                <span class="detail-pill" id="detailModel"></span>
+                <span class="detail-pill" id="detailEtat"></span>
+                <span class="detail-pill" id="detailSoldBadge" style="display:none; background:#1e2022; color:#ffd700;">VENDU</span>
+            </div>
+            <div class="detail-price-box" id="detailPrice"></div>
+            <div class="detail-desc-box" id="detailDesc"></div>
+            <div class="contact-actions" id="detailActions"></div>
+        </div>
+    </div>
+
+    <!-- MODALE PUBLICITÉ & CONTACT -->
+    <div id="adModal" class="custom-modal" onclick="closeModalOnBackdrop(event, 'adModal')">
+        <div class="modal-card">
+            <h3 id="adModalTitle">Espace Publicitaire & Contact</h3>
+            <p id="adModalDesc" style="font-size:0.9rem; color:#444;"></p>
+            <div id="adModalLinks" style="display:flex; flex-wrap:wrap; gap:8px; margin:6px 0;"></div>
+            <hr class="modal-divider">
+            <p style="font-size:0.85rem; color:#555;">
+                Vous souhaitez afficher votre boutique ou votre marque sur <strong>Marché Phone (by Joy)</strong> ? Contactez l'administration.
+            </p>
+            <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:6px;">
+                <button type="button" class="btn-submit" onclick="closeModal('adModal')">Fermer</button>
+            </div>
+            <div class="visitor-admin-footer">
+                <button type="button" class="btn-subtle-admin" onclick="closeModal('adModal'); openAdminModal();">
+                    <i class="fa-solid fa-user-shield"></i> Accès Admin
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODALE ADMINISTRATION (Connexion, Contacts Propriétaire, 3 Publicités, Cote DZ & Sécurité) -->
+    <div id="adminModal" class="custom-modal" onclick="closeModalOnBackdrop(event, 'adminModal')">
+        <div class="modal-card">
+            <h3><i class="fa-solid fa-shield-halved"></i> Administration Marché Phone (by Joy)</h3>
+            <div id="adminModalFeedback" class="feedback-banner" role="alert"></div>
+
+            <!-- Étape 1 : Connexion Admin -->
+            <div id="adminLoginStep">
+                <p style="font-size:0.88rem; color:#555; margin-bottom:8px;">
+                    Connectez-vous pour gérer les annonces, la Cote DZ, les liens du propriétaire et les 3 emplacements publicitaires.
+                </p>
+                <label for="adminPassInput">Mot de passe Administrateur</label>
+                <input type="password" id="adminPassInput" placeholder="Mot de passe admin">
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:10px;">
+                    <button type="button" class="btn-submit" style="flex:1;" onclick="verifyAdminPassword()">
+                        <i class="fa-solid fa-unlock"></i> Se connecter
+                    </button>
+                    <button type="button" class="btn-submit" style="background:#6c757d;" onclick="closeModal('adminModal')">
+                        Annuler
+                    </button>
+                </div>
+                <div style="margin-top:8px;">
+                    <button type="button" class="btn-subtle-admin" onclick="toggleRecoveryBox()">
+                        <i class="fa-solid fa-key"></i> Mot de passe oublié / Récupération (Email, iCloud, Téléphone)
+                    </button>
+                </div>
+                <div id="recoveryBox" style="display:none; background:#f8f9fa; padding:12px; border-radius:12px; margin-top:8px; border:1px solid #e9ecef;">
+                    <p style="font-size:0.82rem; color:#444; margin-bottom:6px;">
+                        Saisissez l'email, l'iCloud ou le numéro de téléphone enregistré pour réinitialiser le mot de passe :
+                    </p>
+                    <input type="text" id="recoveryContactInput" placeholder="Email, iCloud ou téléphone de récupération">
+                    <input type="password" id="recoveryNewPassInput" placeholder="Nouveau mot de passe admin" style="margin-top:6px;">
+                    <button type="button" class="btn-submit" style="margin-top:8px; width:100%;" onclick="recoverAdminPassword()">
+                        Réinitialiser le mot de passe
+                    </button>
+                </div>
+            </div>
+
+            <!-- Étape 2 : Panneau Admin Connecté -->
+            <div id="adminPanelStep" style="display:none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; background:#fff8f9; padding:10px 14px; border-radius:12px; border:1px solid #ffd6de;">
+                    <span style="font-size:0.85rem; font-weight:700; color:#d90429;">
+                        <i class="fa-solid fa-circle-check"></i> Mode Administrateur actif
+                    </span>
+                    <button type="button" class="btn-delete-ad" onclick="logoutAdmin()">
+                        <i class="fa-solid fa-right-from-bracket"></i> Déconnexion
+                    </button>
+                </div>
+
+                <!-- Section A : Coordonnées & Liens du Propriétaire -->
+                <div class="admin-ad-block" id="ownerContactsAdminBlock" style="margin-top:10px;">
+                    <h4><i class="fa-solid fa-address-book"></i> Numéro & Liens du Propriétaire (Bannière)</h4>
+                    <label>Numéro de téléphone principal</label>
+                    <input type="tel" id="ownerPhoneInput" placeholder="Ex: 0669654287">
+                    <label>Lien WhatsApp (numéro international ou lien wa.me)</label>
+                    <input type="text" id="ownerWhatsappInput" placeholder="Ex: 213669654287 ou https://wa.me/...">
+                    <label>Lien Facebook</label>
+                    <input type="url" id="ownerFacebookInput" placeholder="https://facebook.com/...">
+                    <label>Lien Instagram</label>
+                    <input type="url" id="ownerInstagramInput" placeholder="https://instagram.com/...">
+                    <label>Lien TikTok</label>
+                    <input type="url" id="ownerTiktokInput" placeholder="https://tiktok.com/@...">
+                    <label>Email de contact</label>
+                    <input type="email" id="ownerEmailInput" placeholder="contact@marchephone.dz">
+                    <label>Bouton Publicité / Partenariat (lien ou action)</label>
+                    <input type="text" id="ownerPubLinkInput" placeholder="https://... ou laisser vide pour ouvrir la modale Pub">
+                </div>
+
+                <!-- Section B : Position des Publicités 2 & 3 -->
+                <div class="admin-ad-block" style="margin-top:10px;">
+                    <h4><i class="fa-solid fa-table-columns"></i> Position des Publicités 2 et 3</h4>
+                    <select id="adsLayoutSelect">
+                        <option value="sides">Sur les côtés (Gauche & Droite)</option>
+                        <option value="bottom">En bas de la page (2 colonnes)</option>
+                    </select>
+                </div>
+
+                <!-- Section C : Publicité 1 (Grande Bannière) -->
+                <div class="admin-ad-block" style="margin-top:10px;">
+                    <div class="admin-ad-block-header">
+                        <h4><i class="fa-solid fa-rectangle-ad"></i> Publicité 1 (Grande Bannière)</h4>
+                        <button type="button" class="btn-delete-ad" onclick="clearSingleAd(1)">Supprimer Pub 1</button>
+                    </div>
+                    <label>Badge / Tag</label>
+                    <input type="text" id="ad1Tag" placeholder="Ex: PUBLICITÉ 1 (by Joy)">
+                    <label>Titre</label>
+                    <input type="text" id="ad1Title" placeholder="Titre de la publicité 1">
+                    <label>Description</label>
+                    <textarea id="ad1Desc" rows="2" placeholder="Description courte..."></textarea>
+                    <label>Image URL ou Fichier (compression auto &lt; 1 Mo)</label>
+                    <input type="text" id="ad1Img" placeholder="https://... ou image compressée">
+                    <input type="file" id="ad1File" accept="image/*" onchange="handleAdImageUpload(1, this)">
+                    <label>Téléphone / WhatsApp / Facebook / Instagram / Email</label>
+                    <input type="text" id="ad1Phone" placeholder="Téléphone">
+                    <input type="text" id="ad1Whatsapp" placeholder="WhatsApp (ex: 213669654287)">
+                    <input type="url" id="ad1Fb" placeholder="Lien Facebook">
+                    <input type="url" id="ad1Ig" placeholder="Lien Instagram">
+                    <input type="email" id="ad1Email" placeholder="Email">
+                </div>
+
+                <!-- Section D : Publicité 2 -->
+                <div class="admin-ad-block" style="margin-top:10px;">
+                    <div class="admin-ad-block-header">
+                        <h4><i class="fa-solid fa-bullhorn"></i> Publicité 2 (Gauche / Bas-Gauche)</h4>
+                        <button type="button" class="btn-delete-ad" onclick="clearSingleAd(2)">Supprimer Pub 2</button>
+                    </div>
+                    <label>Titre</label>
+                    <input type="text" id="ad2Title" placeholder="Titre de la publicité 2">
+                    <label>Description</label>
+                    <textarea id="ad2Desc" rows="2" placeholder="Description..."></textarea>
+                    <label>Image URL ou Fichier (compression auto &lt; 1 Mo)</label>
+                    <input type="text" id="ad2Img" placeholder="https://... ou image compressée">
+                    <input type="file" id="ad2File" accept="image/*" onchange="handleAdImageUpload(2, this)">
+                    <input type="text" id="ad2Phone" placeholder="Téléphone">
+                    <input type="text" id="ad2Whatsapp" placeholder="WhatsApp">
+                    <input type="url" id="ad2Fb" placeholder="Lien Facebook">
+                    <input type="url" id="ad2Ig" placeholder="Lien Instagram">
+                    <input type="email" id="ad2Email" placeholder="Email">
+                </div>
+
+                <!-- Section E : Publicité 3 -->
+                <div class="admin-ad-block" style="margin-top:10px;">
+                    <div class="admin-ad-block-header">
+                        <h4><i class="fa-solid fa-bullhorn"></i> Publicité 3 (Droite / Bas-Droite)</h4>
+                        <button type="button" class="btn-delete-ad" onclick="clearSingleAd(3)">Supprimer Pub 3</button>
+                    </div>
+                    <label>Titre</label>
+                    <input type="text" id="ad3Title" placeholder="Titre de la publicité 3">
+                    <label>Description</label>
+                    <textarea id="ad3Desc" rows="2" placeholder="Description..."></textarea>
+                    <label>Image URL ou Fichier (compression auto &lt; 1 Mo)</label>
+                    <input type="text" id="ad3Img" placeholder="https://... ou image compressée">
+                    <input type="file" id="ad3File" accept="image/*" onchange="handleAdImageUpload(3, this)">
+                    <input type="text" id="ad3Phone" placeholder="Téléphone">
+                    <input type="text" id="ad3Whatsapp" placeholder="WhatsApp">
+                    <input type="url" id="ad3Fb" placeholder="Lien Facebook">
+                    <input type="url" id="ad3Ig" placeholder="Lien Instagram">
+                    <input type="email" id="ad3Email" placeholder="Email">
+                </div>
+
+                <!-- Section F : Sécurité & Récupération Admin -->
+                <div class="admin-ad-block" style="margin-top:10px;">
+                    <h4><i class="fa-solid fa-key"></i> Sécurité & Récupération Admin</h4>
+                    <label>Email / iCloud / Téléphone de récupération</label>
+                    <input type="text" id="adminRecoveryContactInput" placeholder="Ex: joy@icloud.com ou 0669654287">
+                    <label>Nouveau mot de passe (optionnel)</label>
+                    <input type="password" id="adminNewPassInput" placeholder="Laisser vide pour conserver le mot de passe actuel">
+                </div>
+
+                <div style="display:flex; gap:10px; flex-wrap:wrap; margin-top:14px;">
+                    <button type="button" class="btn-submit" style="flex:1;" onclick="saveAllAdminSettings()">
+                        <i class="fa-solid fa-cloud-arrow-up"></i> Enregistrer tout dans Firestore
+                    </button>
+                    <button type="button" class="btn-submit" style="background:#6c757d;" onclick="closeModal('adminModal')">
+                        Fermer
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        /* =====================================================================
+           1. CONFIGURATION FIREBASE FIRESTORE POUR LE PROJET "marche-phone"
+        ===================================================================== */
+        const marchePhoneFirebaseConfig = {
+            apiKey: "AIzaSyMarchePhoneKey2026Placeholder",
+            authDomain: "marche-phone.firebaseapp.com",
+            projectId: "marche-phone",
+            storageBucket: "marche-phone.appspot.com",
+            messagingSenderId: "104829374650",
+            appId: "1:104829374650:web:marchephone2026web"
+        };
+
+        let db = null;
+        let auth = null;
+        let firestoreReady = false;
+
+        // Clés de stockage local de secours / cache instantané
+        const STORAGE_KEYS = {
+            listings: 'marche_phone_joy_listings_v2',
+            cote: 'marche_phone_joy_cote_v2',
+            ads: 'marche_phone_joy_ads_v2',
+            owner: 'marche_phone_joy_owner_v2',
+            adminConfig: 'marche_phone_joy_admin_v2',
+            isAdminLogged: 'marche_phone_joy_is_admin_logged_v2'
+        };
+
+        const CATEGORIES = ['phones', 'accessories', 'laptops', 'software', 'shops'];
+
+        const DEFAULT_OWNER = {
+            phone: '0669654287',
+            whatsapp: '213669654287',
+            facebook: 'https://www.facebook.com/share/1A9wVUvu8C/?mibextid=wwXIfr',
+            instagram: 'https://instagram.com',
+            tiktok: '',
+            email: '',
+            pubLink: ''
+        };
+
+        const DEFAULT_ADMIN_CONFIG = {
+            password: '',
+            recoveryContact: '0669654287'
+        };
+
+        // Mot de passe par défaut encodé en base64 ("joy2026")
+        const DEFAULT_ADMIN_PASS = atob('am95MjAyNg==');
+
+        const DEFAULT_ADS = {
+            layout: 'sides',
+            ad1: {
+                tag: 'PUBLICITÉ 1 (by Joy)',
+                title: 'Espace Publicitaire 1 disponible',
+                desc: 'Cliquez sur Admin pour ajouter une nouvelle publicité.',
+                img: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1400&q=80',
+                phone: '0669654287',
+                whatsapp: '213669654287',
+                fb: 'https://www.facebook.com/share/1A9wVUvu8C/?mibextid=wwXIfr',
+                ig: 'https://instagram.com',
+                email: ''
+            },
+            ad2: {
+                badge: 'PUB 2',
+                title: 'Espace Publicitaire 2 disponible',
+                desc: 'Cliquez sur Admin pour ajouter une nouvelle publicité.',
+                img: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80',
+                phone: '0669654287',
+                whatsapp: '213669654287',
+                fb: '',
+                ig: '',
+                email: ''
+            },
+            ad3: {
+                badge: 'PUB 3',
+                title: 'Espace Publicitaire 3 disponible',
+                desc: 'Cliquez sur Admin pour ajouter une nouvelle publicité.',
+                img: 'https://images.unsplash.com/photo-1510557880182-3d4d3cba35a5?auto=format&fit=crop&w=800&q=80',
+                phone: '0669654287',
+                whatsapp: '213669654287',
+                fb: '',
+                ig: '',
+                email: ''
+            }
+        };
+
+        const DEFAULT_LISTINGS = {
+            phones: [
+                {
+                    id: 'ph-1',
+                    title: 'iPhone 14 Pro Max 256Go',
+                    model: 'Apple iPhone 14 Pro Max - 256Go',
+                    price: '165 000 DA',
+                    etat: 'Occasion - Très bon état',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: 'https://www.facebook.com/share/1A9wVUvu8C/?mibextid=wwXIfr',
+                    desc: 'État propre, Face ID et True Tone fonctionnels, câble inclus.',
+                    image: 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000001000
+                },
+                {
+                    id: 'ph-2',
+                    title: 'Samsung Galaxy S24 Ultra',
+                    model: 'Samsung Galaxy S24 Ultra - 256Go',
+                    price: '182 000 DA',
+                    etat: 'Neuf',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: '',
+                    desc: 'Appareil neuf avec S-Pen et accessoires d’origine.',
+                    image: 'https://images.unsplash.com/photo-1592899677977-9c10ca588bbd?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000002000
+                }
+            ],
+            accessories: [
+                {
+                    id: 'acc-1',
+                    title: 'Écouteurs Sans Fil & Chargeurs',
+                    model: 'Audio & Charge Rapide',
+                    price: '6 500 DA',
+                    etat: 'Neuf',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: '',
+                    desc: 'Écouteurs sans fil, chargeurs rapides et accessoires mobiles.',
+                    image: 'https://images.unsplash.com/photo-1590658268037-6bf12165a8df?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000003000
+                }
+            ],
+            laptops: [
+                {
+                    id: 'lap-1',
+                    title: 'Laptop Pro & Tablettes',
+                    model: 'Core i7 / 16Go RAM / SSD 512Go',
+                    price: '92 000 DA',
+                    etat: 'Occasion - Très bon état',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: '',
+                    desc: 'PC portable performant, écran net et chargeur inclus.',
+                    image: 'https://images.unsplash.com/photo-1517336714731-489689fd1ca8?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000004000
+                }
+            ],
+            software: [
+                {
+                    id: 'soft-1',
+                    title: 'Programmes, Licences & Services',
+                    model: 'Windows / macOS / Paiement',
+                    price: '4 500 DA',
+                    etat: 'Service Rapide',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: '',
+                    desc: 'Installation de logiciels, outils numériques et accompagnement.',
+                    image: 'https://images.unsplash.com/photo-1555066931-4365d14bab8c?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000005000
+                }
+            ],
+            shops: [
+                {
+                    id: 'sh-1',
+                    title: 'Marché Phone Boutique (by Joy)',
+                    model: 'Téléphones, Accessoires & Services',
+                    price: '09h00 - 20h00',
+                    etat: 'Boutique Vérifiée',
+                    phone: '0669654287',
+                    whatsapp: '213669654287',
+                    facebook: 'https://www.facebook.com/share/1A9wVUvu8C/?mibextid=wwXIfr',
+                    maps: 'https://maps.google.com/?q=36.7538,3.0588',
+                    desc: 'Retrouvez nos produits, accessoires et conseils directement en boutique.',
+                    image: 'https://images.unsplash.com/photo-1556740738-b6a63e27c4df?auto=format&fit=crop&w=800&q=80',
+                    sold: false,
+                    createdAt: 1710000006000
+                }
+            ]
+        };
+
+        const DEFAULT_COTE = [
+            {
+                id: 'cote-1',
+                model: 'iPhone 15 Pro Max 256Go',
+                brand: 'Apple',
+                etat: 'Occasion - Très bon état',
+                price: '195 000 - 215 000 DA',
+                note: 'Vérifier état batterie et pièces d’origine'
+            },
+            {
+                id: 'cote-2',
+                model: 'Samsung Galaxy A55 5G 256Go',
+                brand: 'Samsung',
+                etat: 'Neuf / Scellé',
+                price: '56 000 - 62 000 DA',
+                note: 'Prix moyen constaté sur le marché DZ'
+            },
+            {
+                id: 'cote-3',
+                model: 'Redmi Note 13 Pro 5G 256Go',
+                brand: 'Xiaomi',
+                etat: 'Neuf / Scellé',
+                price: '44 000 - 49 000 DA',
+                note: 'Bon rapport qualité / prix'
+            },
+            {
+                id: 'cote-4',
+                model: 'MacBook Air M1 8Go / 256Go',
+                brand: 'Apple',
+                etat: 'Occasion - Très bon état',
+                price: '112 000 - 128 000 DA',
+                note: 'Selon cycles batterie et état coque'
+            }
+        ];
+
+        // État applicatif en mémoire
+        let appState = {
+            listings: loadLocalJson(STORAGE_KEYS.listings, DEFAULT_LISTINGS),
+            cote: loadLocalJson(STORAGE_KEYS.cote, DEFAULT_COTE),
+            ads: loadLocalJson(STORAGE_KEYS.ads, DEFAULT_ADS),
+            owner: loadLocalJson(STORAGE_KEYS.owner, DEFAULT_OWNER),
+            adminConfig: loadLocalJson(STORAGE_KEYS.adminConfig, DEFAULT_ADMIN_CONFIG),
+            isAdminLogged: localStorage.getItem(STORAGE_KEYS.isAdminLogged) === 'true'
+        };
+
+        // Images compressées en attente par formulaire de catégorie
+        const pendingFormImages = {
+            phones: '',
+            accessories: '',
+            laptops: '',
+            software: '',
+            shops: ''
+        };
+
+        /* =====================================================================
+           2. UTILITAIRES DE STOCKAGE LOCAL & MESSAGES D'ERREUR CLAIRS
+        ===================================================================== */
+        function loadLocalJson(key, fallback) {
+            try {
+                const raw = localStorage.getItem(key);
+                if (!raw) return structuredCloneSafe(fallback);
+                const parsed = JSON.parse(raw);
+                return parsed ?? structuredCloneSafe(fallback);
+            } catch (err) {
+                return structuredCloneSafe(fallback);
+            }
+        }
+
+        function saveLocalJson(key, value) {
+            try {
+                localStorage.setItem(key, JSON.stringify(value));
+            } catch (err) {
+                // Ignorer si quota localStorage plein
+            }
+        }
+
+        function structuredCloneSafe(obj) {
+            return JSON.parse(JSON.stringify(obj));
+        }
+
+        function showFeedback(message, type = 'error', targetId = 'globalFeedbackBanner') {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            el.textContent = message;
+            el.className = `feedback-banner show ${type}`;
+        }
+
+        function clearFeedback(targetId = 'globalFeedbackBanner') {
+            const el = document.getElementById(targetId);
+            if (!el) return;
+            el.textContent = '';
+            el.className = 'feedback-banner';
+        }
+
+        function formatFirestoreError(err, actionLabel) {
+            const code = (err && err.code) ? String(err.code) : '';
+            const rawMsg = (err && err.message) ? String(err.message) : '';
+            if (code.includes('permission-denied') || rawMsg.toLowerCase().includes('permission') || rawMsg.toLowerCase().includes('insufficient')) {
+                return `فشل (${actionLabel}) بسبب قواعد أمان Firestore (Permission Denied). تحقق من قواعد Firestore في مشروع marche-phone أو حالة تسجيل الدخول (Authentication).`;
+            }
+            if (code.includes('unauthenticated') || rawMsg.toLowerCase().includes('auth')) {
+                return `فشل (${actionLabel}) بسبب صلاحيات Authentication. يلزم تسجيل الدخول أو تفعيل Anonymous / Custom Auth في مشروع marche-phone.`;
+            }
+            if (code.includes('resource-exhausted') || rawMsg.toLowerCase().includes('too large') || rawMsg.toLowerCase().includes('1048576') || rawMsg.toLowerCase().includes('exceeds the maximum allowed size')) {
+                return `فشل (${actionLabel}) لأن حجم الوثيقة تجاوز حد 1MB في Firestore. تم تفعيل الضغط التلقائي، يرجى اختيار صورة أصغر أو أقل دقة.`;
+            }
+            if (code.includes('unavailable') || !navigator.onLine) {
+                return `تعذر الوصول إلى خادم Firestore أثناء (${actionLabel}) — تحقق من الاتصال بالإنترنت. تم حفظ النسخة محلياً مؤقتاً.`;
+            }
+            return `تعذر إتمام (${actionLabel}) في Firestore: ${rawMsg || code || 'خطأ غير متوقع'}.`;
+        }
+
+        function updateCloudStatus(ok, text) {
+            const box = document.getElementById('cloudStatusBox');
+            const statusText = document.getElementById('cloudStatusText');
+            if (!box || !statusText) return;
+            box.className = ok ? 'cloud-status-inner' : 'cloud-status-inner warn';
+            statusText.innerHTML = ok
+                ? `<i class="fa-solid fa-circle-check" style="color:#198754;"></i><span>${text}</span>`
+                : `<i class="fa-solid fa-triangle-exclamation" style="color:#d90429;"></i><span>${text}</span>`;
+        }
+
+        /* =====================================================================
+           3. INITIALISATION FIREBASE FIRESTORE ("marche-phone") & SYNCHRONISATION
+        ===================================================================== */
+        async function initFirebaseMarchePhone() {
+            try {
+                if (!window.firebase || !firebase.apps) {
+                    updateCloudStatus(false, 'Firebase SDK غير متاح — العمل بالوضع المحلي.');
+                    return;
+                }
+                const app = firebase.apps.length ? firebase.app() : firebase.initializeApp(marchePhoneFirebaseConfig);
+                db = firebase.firestore(app);
+                auth = firebase.auth(app);
+
+                try {
+                    if (auth && !auth.currentUser) {
+                        await auth.signInAnonymously();
+                    }
+                } catch (authErr) {
+                    console.warn('Auth anonyme non activée ou ignorée:', authErr);
+                }
+
+                firestoreReady = true;
+                updateCloudStatus(true, 'متصل بـ Firebase Firestore (مشروع: marche-phone) — المزامنة الفورية مفعلة');
+                attachFirestoreListeners();
+            } catch (err) {
+                firestoreReady = false;
+                updateCloudStatus(false, formatFirestoreError(err, 'تهيئة Firebase marche-phone'));
+                showFeedback(formatFirestoreError(err, 'الاتصال بـ marche-phone'), 'error');
+            }
+        }
+
+        function attachFirestoreListeners() {
+            if (!db) return;
+
+            CATEGORIES.forEach((cat) => {
+                db.collection('listings').doc(cat).collection('items')
+                    .onSnapshot((snapshot) => {
+                        const docs = [];
+                        snapshot.forEach((docSnap) => {
+                            const data = docSnap.data() || {};
+                            docs.push({
+                                id: docSnap.id,
+                                ...data,
+                                sold: Boolean(data.sold),
+                                createdAt: Number(data.createdAt) || 0
+                            });
+                        });
+                        docs.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                        if (docs.length > 0) {
+                            appState.listings[cat] = docs;
+                        } else if (!localStorage.getItem(STORAGE_KEYS.listings)) {
+                            appState.listings[cat] = structuredCloneSafe(DEFAULT_LISTINGS[cat] || []);
+                        } else {
+                            appState.listings[cat] = docs;
+                        }
+                        saveLocalJson(STORAGE_KEYS.listings, appState.listings);
+                        renderCategoryGrid(cat);
+                    }, (err) => {
+                        updateCloudStatus(false, formatFirestoreError(err, `قراءة إعلانات ${cat}`));
+                        showFeedback(formatFirestoreError(err, `قراءة إعلانات ${cat}`), 'error');
+                    });
+            });
+
+            db.collection('cote_dz')
+                .onSnapshot((snapshot) => {
+                    const rows = [];
+                    snapshot.forEach((docSnap) => {
+                        const data = docSnap.data() || {};
+                        rows.push({
+                            id: docSnap.id,
+                            ...data,
+                            createdAt: Number(data.createdAt) || 0
+                        });
+                    });
+                    rows.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+                    if (rows.length > 0) {
+                        appState.cote = rows;
+                    } else if (!localStorage.getItem(STORAGE_KEYS.cote)) {
+                        appState.cote = structuredCloneSafe(DEFAULT_COTE);
+                    } else {
+                        appState.cote = rows;
+                    }
+                    saveLocalJson(STORAGE_KEYS.cote, appState.cote);
+                    renderCoteTable();
+                }, (err) => {
+                    updateCloudStatus(false, formatFirestoreError(err, 'قراءة جدول Cote DZ'));
+                    showFeedback(formatFirestoreError(err, 'قراءة جدول Cote DZ'), 'error');
+                });
+
+            db.collection('site_settings').doc('main')
+                .onSnapshot((docSnap) => {
+                    if (!docSnap.exists) return;
+                    const data = docSnap.data() || {};
+                    if (data.owner) {
+                        appState.owner = { ...DEFAULT_OWNER, ...data.owner };
+                        saveLocalJson(STORAGE_KEYS.owner, appState.owner);
+                    }
+                    if (data.ads) {
+                        appState.ads = {
+                            layout: data.ads.layout || 'sides',
+                            ad1: { ...DEFAULT_ADS.ad1, ...(data.ads.ad1 || {}) },
+                            ad2: { ...DEFAULT_ADS.ad2, ...(data.ads.ad2 || {}) },
+                            ad3: { ...DEFAULT_ADS.ad3, ...(data.ads.ad3 || {}) }
+                        };
+                        saveLocalJson(STORAGE_KEYS.ads, appState.ads);
+                    }
+                    if (data.adminConfig && typeof data.adminConfig === 'object') {
+                        appState.adminConfig = { ...DEFAULT_ADMIN_CONFIG, ...data.adminConfig };
+                        saveLocalJson(STORAGE_KEYS.adminConfig, appState.adminConfig);
+                    }
+                    renderOwnerContacts();
+                    renderAllAds();
+                }, (err) => {
+                    updateCloudStatus(false, formatFirestoreError(err, 'قراءة إعدادات الموقع'));
+                    showFeedback(formatFirestoreError(err, 'قراءة إعدادات الموقع'), 'error');
+                });
+        }
+
+        async function persistSiteSettingsToFirestore() {
+            saveLocalJson(STORAGE_KEYS.owner, appState.owner);
+            saveLocalJson(STORAGE_KEYS.ads, appState.ads);
+            saveLocalJson(STORAGE_KEYS.adminConfig, appState.adminConfig);
+
+            if (!db) {
+                return { ok: false, message: 'قاعدة بيانات Firestore غير مهيأة؛ تم الحفظ محلياً فقط.' };
+            }
+            try {
+                await db.collection('site_settings').doc('main').set({
+                    owner: appState.owner,
+                    ads: appState.ads,
+                    adminConfig: appState.adminConfig,
+                    updatedAt: Date.now()
+                }, { merge: true });
+                updateCloudStatus(true, 'تم حفظ الإعدادات والروابط والإعلانات في Firestore بنجاح');
+                return { ok: true };
+            } catch (err) {
+                const msg = formatFirestoreError(err, 'حفظ الإعدادات');
+                updateCloudStatus(false, msg);
+                return { ok: false, message: msg };
+            }
+        }
+
+        /* =====================================================================
+           4. COMPRESSION AUTOMATIQUE DES IMAGES VIA CANVAS (< 1MB POUR FIRESTORE)
+        ===================================================================== */
+        function readFileAsDataUrl(file) {
+            return new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(reader.result);
+                reader.onerror = () => reject(new Error('تعذر قراءة ملف الصورة'));
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function loadImageElement(src) {
+            return new Promise((resolve, reject) => {
+                const img = new Image();
+                img.onload = () => resolve(img);
+                img.onerror = () => reject(new Error('تعذر تحميل الصورة للمعالجة'));
+                img.src = src;
+            });
+        }
+
+        function estimateBase64Bytes(dataUrl) {
+            if (!dataUrl || typeof dataUrl !== 'string') return 0;
+            const base64Part = dataUrl.includes(',') ? dataUrl.split(',')[1] : dataUrl;
+            return Math.ceil((base64Part.length * 3) / 4);
+        }
+
+        async function compressImageFileForFirestore(file, maxTargetBytes = 680 * 1024) {
+            if (!file) return '';
+            const rawDataUrl = await readFileAsDataUrl(file);
+            const img = await loadImageElement(rawDataUrl);
+
+            const maxDimensionSteps = [960, 760, 580, 420];
+            const qualitySteps = [0.78, 0.65, 0.52, 0.38];
+
+            const canvas = document.createElement('canvas');
+            const ctx = canvas.getContext('2d');
+            if (!ctx) {
+                throw new Error('متصفحك لا يدعم Canvas لضغط الصور');
+            }
+
+            let bestDataUrl = '';
+
+            for (const maxDim of maxDimensionSteps) {
+                let width = img.naturalWidth || img.width || 800;
+                let height = img.naturalHeight || img.height || 600;
+
+                if (width > maxDim || height > maxDim) {
+                    if (width >= height) {
+                        height = Math.round((height * maxDim) / width);
+                        width = maxDim;
+                    } else {
+                        width = Math.round((width * maxDim) / height);
+                        height = maxDim;
+                    }
+                }
+
+                canvas.width = Math.max(1, width);
+                canvas.height = Math.max(1, height);
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                ctx.fillStyle = '#ffffff';
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                for (const quality of qualitySteps) {
+                    const compressedUrl = canvas.toDataURL('image/jpeg', quality);
+                    bestDataUrl = compressedUrl;
+                    const approxBytes = estimateBase64Bytes(compressedUrl);
+                    if (approxBytes <= maxTargetBytes) {
+                        return compressedUrl;
+                    }
+                }
+            }
+
+            const finalBytes = estimateBase64Bytes(bestDataUrl);
+            if (finalBytes > 950 * 1024) {
+                throw new Error('حجم الصورة ما زال كبيراً جداً حتى بعد الضغط (أكبر من 950KB). يرجى اختيار صورة أصغر.');
+            }
+            return bestDataUrl;
+        }
+
+        async function previewCompressedImage(inputEl, infoTargetId) {
+            const infoEl = document.getElementById(infoTargetId);
+            const file = inputEl && inputEl.files && inputEl.files[0];
+            if (!file) {
+                if (infoEl) infoEl.textContent = '';
+                return;
+            }
+            const cat = inputEl.id.split('-')[0];
+            if (infoEl) {
+                infoEl.style.color = '#d90429';
+                infoEl.textContent = 'جاري ضغط الصورة تلقائياً لتناسب حد 1MB في Firestore...';
+            }
+            try {
+                const compressed = await compressImageFileForFirestore(file);
+                if (cat && pendingFormImages.hasOwnProperty(cat)) {
+                    pendingFormImages[cat] = compressed;
+                }
+                const kb = Math.round(estimateBase64Bytes(compressed) / 1024);
+                if (infoEl) {
+                    infoEl.style.color = '#146c43';
+                    infoEl.textContent = `✓ تم ضغط الصورة بنجاح (${kb} KB — أقل من 1MB)`;
+                }
+            } catch (err) {
+                if (cat && pendingFormImages.hasOwnProperty(cat)) {
+                    pendingFormImages[cat] = '';
+                }
+                if (infoEl) {
+                    infoEl.style.color = '#b8001f';
+                    infoEl.textContent = `✕ ${err.message || 'فشل ضغط الصورة'}`;
+                }
+                showFeedback(err.message || 'فشل ضغط الصورة', 'error');
+            }
+        }
+
+        async function handleAdImageUpload(adNum, fileInput) {
+            const file = fileInput && fileInput.files && fileInput.files[0];
+            if (!file) return;
+            try {
+                const compressed = await compressImageFileForFirestore(file, 520 * 1024);
+                const imgInput = document.getElementById(`ad${adNum}Img`);
+                if (imgInput) imgInput.value = compressed;
+                const kb = Math.round(estimateBase64Bytes(compressed) / 1024);
+                showFeedback(`تم ضغط صورة الإعلان ${adNum} إلى ${kb} KB وجاهزة للحفظ في Firestore.`, 'success', 'adminModalFeedback');
+            } catch (err) {
+                showFeedback(err.message || 'فشل ضغط صورة الإعلان', 'error', 'adminModalFeedback');
+            }
+        }
+
+        /* =====================================================================
+           5. NAVIGATION PAR ONGLETS & FORMULAIRES DE PUBLICATION
+        ===================================================================== */
+        function openTab(tabName) {
+            document.querySelectorAll('.category-card').forEach((card) => {
+                card.classList.toggle('active', card.getAttribute('data-tab') === tabName);
+            });
+            document.querySelectorAll('.tab-content').forEach((sec) => {
+                sec.classList.toggle('active', sec.id === tabName);
+            });
+            if (tabName === 'cote') {
+                renderCoteTable();
+            }
+        }
+
+        function openQuickSellPhoneForm() {
+            openTab('phones');
+            const box = document.getElementById('form-phones');
+            if (box) {
+                box.classList.add('open');
+                box.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                const titleInput = document.getElementById('phones-title');
+                if (titleInput) titleInput.focus();
+            }
+        }
+
+        function togglePublishForm(category) {
+            const box = document.getElementById(`form-${category}`);
+            if (!box) return;
+            box.classList.toggle('open');
+        }
+
+        function buildWhatsAppUrl(raw) {
+            const val = (raw || '').trim();
+            if (!val) return '';
+            if (val.startsWith('http://') || val.startsWith('https://')) return val;
+            const digits = val.replace(/\D/g, '');
+            if (!digits) return '';
+            return `https://wa.me/${digits}`;
+        }
+
+        async function handlePublishSubmit(event, category) {
+            event.preventDefault();
+            clearFeedback();
+
+            const title = (document.getElementById(`${category}-title`)?.value || '').trim();
+            const model = (document.getElementById(`${category}-model`)?.value || '').trim();
+            const price = (document.getElementById(`${category}-price`)?.value || '').trim();
+            const etat = (document.getElementById(`${category}-etat`)?.value || '').trim();
+            const phone = (document.getElementById(`${category}-phone`)?.value || '').trim();
+            const whatsapp = (document.getElementById(`${category}-whatsapp`)?.value || '').trim();
+            const facebook = (document.getElementById(`${category}-facebook`)?.value || '').trim();
+            const maps = category === 'shops' ? (document.getElementById('shops-maps')?.value || '').trim() : '';
+            const desc = (document.getElementById(`${category}-desc`)?.value || '').trim();
+            const fileInput = document.getElementById(`${category}-image`);
+
+            let imageUrl = pendingFormImages[category] || '';
+            if (!imageUrl && fileInput && fileInput.files && fileInput.files[0]) {
+                try {
+                    imageUrl = await compressImageFileForFirestore(fileInput.files[0]);
+                } catch (err) {
+                    showFeedback(err.message || 'فشل ضغط الصورة قبل الحفظ', 'error');
+                    return;
+                }
+            }
+            if (!imageUrl) {
+                imageUrl = `https://placehold.co/500x340/1e2022/ffffff?text=${encodeURIComponent(title || 'Marché Phone')}`;
+            }
+
+            const newItem = {
+                id: `${category}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+                title,
+                model,
+                price,
+                etat,
+                phone,
+                whatsapp,
+                facebook,
+                maps,
+                desc,
+                image: imageUrl,
+                sold: false,
+                createdAt: Date.now()
+            };
+
+            if (!Array.isArray(appState.listings[category])) {
+                appState.listings[category] = [];
+            }
+            appState.listings[category].unshift(newItem);
+            saveLocalJson(STORAGE_KEYS.listings, appState.listings);
+            renderCategoryGrid(category);
+
+            if (db) {
+                try {
+                    await db.collection('listings').doc(category).collection('items').doc(newItem.id).set(newItem);
+                    updateCloudStatus(true, 'تم نشر الإعلان وحفظه في Firestore بنجاح');
+                    showFeedback('تم نشر الإعلان وحفظه في Firestore بنجاح.', 'success');
+                } catch (err) {
+                    const msg = formatFirestoreError(err, 'نشر الإعلان');
+                    updateCloudStatus(false, msg);
+                    showFeedback(msg, 'error');
+                }
+            } else {
+                showFeedback('تم حفظ الإعلان محلياً (Firestore غير متصل).', 'error');
+            }
+
+            event.target.reset();
+            pendingFormImages[category] = '';
+            const infoEl = document.getElementById(`${category}-img-info`);
+            if (infoEl) infoEl.textContent = '';
+            const box = document.getElementById(`form-${category}`);
+            if (box) box.classList.remove('open');
+        }
+
+        /* =====================================================================
+           6. RENDU DES ANNONCES, STATUT VENDU & SUPPRESSION ADMIN
+        ===================================================================== */
+        function renderAllListings() {
+            CATEGORIES.forEach((cat) => renderCategoryGrid(cat));
+        }
+
+        function renderCategoryGrid(category) {
+            const grid = document.getElementById(`grid-${category}`);
+            if (!grid) return;
+            const items = Array.isArray(appState.listings[category]) ? appState.listings[category] : [];
+
+            if (items.length === 0) {
+                grid.innerHTML = `
+                    <div style="grid-column: 1 / -1; background:#ffffff; padding:30px; border-radius:18px; text-align:center; color:#6c757d;">
+                        Aucune annonce dans cette catégorie pour le moment. Cliquez sur le bouton ci-dessus pour publier !
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = items.map((item) => {
+                const safeId = escapeHtml(item.id);
+                const safeTitle = escapeHtml(item.title || '');
+                const safeModel = escapeHtml(item.model || '');
+                const safePrice = escapeHtml(item.price || '');
+                const safeEtat = escapeHtml(item.etat || '');
+                const safeDesc = escapeHtml(item.desc || '');
+                const safeImg = item.image || 'https://placehold.co/500x340/1e2022/ffffff?text=March%C3%A9+Phone';
+                const waUrl = buildWhatsAppUrl(item.whatsapp);
+                const phoneClean = (item.phone || '').replace(/[^\d+]/g, '');
+
+                return `
+                    <article class="item-card ${item.sold ? 'is-sold' : ''}" onclick="openItemDetail('${category}', '${safeId}')">
+                        <button type="button" class="btn-admin-delete" onclick="event.stopPropagation(); deleteListingItem('${category}', '${safeId}')">
+                            <i class="fa-solid fa-trash"></i> Supprimer
+                        </button>
+
+                        <div class="card-img-wrapper">
+                            <span class="etat-badge">${safeEtat}</span>
+                            <div class="sold-overlay">VENDU</div>
+                            <img src="${safeImg}" alt="${safeTitle}" onerror="this.onerror=null;this.src='https://placehold.co/500x340/1e2022/ffffff?text=March%C3%A9+Phone';">
+                        </div>
+
+                        <div class="card-body">
+                            <h3 class="card-title">${safeTitle}</h3>
+                            <div class="card-model">${safeModel}</div>
+                            <div class="card-price">${safePrice}</div>
+                            <p class="card-desc">${safeDesc}</p>
+                            <span class="open-details-hint"><i class="fa-solid fa-eye"></i> Voir les détails</span>
+
+                            <div class="contact-actions" onclick="event.stopPropagation()">
+                                ${phoneClean ? `<a class="contact-btn btn-phone" href="tel:${escapeHtml(phoneClean)}"><i class="fa-solid fa-phone"></i> Appeler</a>` : ''}
+                                ${waUrl ? `<a class="contact-btn btn-whatsapp" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>` : ''}
+                                ${item.facebook ? `<a class="contact-btn btn-facebook" href="${escapeHtml(item.facebook)}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>` : ''}
+                                ${item.maps ? `<a class="contact-btn btn-maps" href="${escapeHtml(item.maps)}" target="_blank" rel="noopener"><i class="fa-solid fa-location-dot"></i> Maps</a>` : ''}
+                            </div>
+
+                            <div class="seller-control" onclick="event.stopPropagation()">
+                                <button type="button" class="btn-mark-sold" onclick="toggleItemSold('${category}', '${safeId}')">
+                                    ${item.sold ? 'Remettre disponible' : 'Marquer VENDU'}
+                                </button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+        }
+
+        async function toggleItemSold(category, itemId) {
+            clearFeedback();
+            const list = appState.listings[category] || [];
+            const target = list.find((it) => it.id === itemId);
+            if (!target) return;
+
+            const nextSold = !Boolean(target.sold);
+            target.sold = nextSold;
+            saveLocalJson(STORAGE_KEYS.listings, appState.listings);
+            renderCategoryGrid(category);
+
+            if (db) {
+                try {
+                    await db.collection('listings').doc(category).collection('items').doc(itemId).set({
+                        sold: nextSold,
+                        updatedAt: Date.now()
+                    }, { merge: true });
+                    updateCloudStatus(true, `تم تحديث حالة الإعلان (${nextSold ? 'VENDU' : 'متاح'}) في Firestore`);
+                    showFeedback(`تم حفظ حالة الإعلان (${nextSold ? 'VENDU' : 'متاح'}) في Firestore.`, 'success');
+                } catch (err) {
+                    const msg = formatFirestoreError(err, 'تحديث حالة VENDU');
+                    updateCloudStatus(false, msg);
+                    showFeedback(msg, 'error');
+                }
+            }
+        }
+
+        async function deleteListingItem(category, itemId) {
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            clearFeedback();
+            appState.listings[category] = (appState.listings[category] || []).filter((it) => it.id !== itemId);
+            saveLocalJson(STORAGE_KEYS.listings, appState.listings);
+            renderCategoryGrid(category);
+
+            if (db) {
+                try {
+                    await db.collection('listings').doc(category).collection('items').doc(itemId).delete();
+                    updateCloudStatus(true, 'تم حذف الإعلان من Firestore بنجاح');
+                    showFeedback('تم حذف الإعلان من Firestore بنجاح.', 'success');
+                } catch (err) {
+                    const msg = formatFirestoreError(err, 'حذف الإعلان');
+                    updateCloudStatus(false, msg);
+                    showFeedback(msg, 'error');
+                }
+            }
+        }
+
+        function openItemDetail(category, itemId) {
+            const list = appState.listings[category] || [];
+            const item = list.find((it) => it.id === itemId);
+            if (!item) return;
+
+            document.getElementById('detailTitle').textContent = item.title || 'Détails';
+            const imgEl = document.getElementById('detailImg');
+            imgEl.src = item.image || 'https://placehold.co/600x320/1e2022/ffffff?text=March%C3%A9+Phone';
+            imgEl.alt = item.title || '';
+
+            document.getElementById('detailModel').textContent = item.model || '';
+            document.getElementById('detailEtat').textContent = item.etat || '';
+            const soldBadge = document.getElementById('detailSoldBadge');
+            soldBadge.style.display = item.sold ? 'inline-block' : 'none';
+
+            document.getElementById('detailPrice').textContent = item.price || '';
+            document.getElementById('detailDesc').textContent = item.desc || '';
+
+            const waUrl = buildWhatsAppUrl(item.whatsapp);
+            const phoneClean = (item.phone || '').replace(/[^\d+]/g, '');
+            const actionsHtml = [];
+            if (phoneClean) {
+                actionsHtml.push(`<a class="contact-btn btn-phone" href="tel:${escapeHtml(phoneClean)}"><i class="fa-solid fa-phone"></i> Appeler (${escapeHtml(item.phone)})</a>`);
+            }
+            if (waUrl) {
+                actionsHtml.push(`<a class="contact-btn btn-whatsapp" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`);
+            }
+            if (item.facebook) {
+                actionsHtml.push(`<a class="contact-btn btn-facebook" href="${escapeHtml(item.facebook)}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>`);
+            }
+            if (item.maps) {
+                actionsHtml.push(`<a class="contact-btn btn-maps" href="${escapeHtml(item.maps)}" target="_blank" rel="noopener"><i class="fa-solid fa-location-dot"></i> Google Maps</a>`);
+            }
+            document.getElementById('detailActions').innerHTML = actionsHtml.join('');
+
+            openModal('detailModal');
+        }
+
+        /* =====================================================================
+           7. TABLEAU COTE / PRIX MARCHÉ DZ (FIRESTORE + RECHERCHE + ADMIN CRUD)
+        ===================================================================== */
+        function renderCoteTable() {
+            const tbody = document.getElementById('coteTableBody');
+            if (!tbody) return;
+
+            const queryText = (document.getElementById('coteSearchInput')?.value || '').trim().toLowerCase();
+            const etatFilter = (document.getElementById('coteEtatFilter')?.value || '').trim();
+
+            const rows = (Array.isArray(appState.cote) ? appState.cote : []).filter((row) => {
+                const matchesEtat = !etatFilter || row.etat === etatFilter;
+                const haystack = `${row.model || ''} ${row.brand || ''} ${row.etat || ''} ${row.price || ''} ${row.note || ''}`.toLowerCase();
+                const matchesQuery = !queryText || haystack.includes(queryText);
+                return matchesEtat && matchesQuery;
+            });
+
+            if (rows.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" style="text-align:center; padding:24px; color:#6c757d;">
+                            Aucune estimation trouvée pour cette recherche.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = rows.map((row) => {
+                const safeId = escapeHtml(row.id);
+                return `
+                    <tr>
+                        <td><strong>${escapeHtml(row.model || '')}</strong></td>
+                        <td>${escapeHtml(row.brand || '')}</td>
+                        <td><span class="cote-etat-tag">${escapeHtml(row.etat || '')}</span></td>
+                        <td><span class="cote-price-badge">${escapeHtml(row.price || '')}</span></td>
+                        <td>${escapeHtml(row.note || '')}</td>
+                        <td class="cote-actions-cell">
+                            <button type="button" class="btn-cote-edit" onclick="editCoteItem('${safeId}')">
+                                <i class="fa-solid fa-pen"></i> Modifier
+                            </button>
+                            <button type="button" class="btn-cote-del" onclick="deleteCoteItem('${safeId}')">
+                                <i class="fa-solid fa-trash"></i> Supprimer
+                            </button>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function toggleCoteAdminPanel() {
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            const panel = document.getElementById('coteAdminPanel');
+            if (!panel) return;
+            panel.classList.toggle('open');
+            if (!panel.classList.contains('open')) {
+                resetCoteForm();
+            }
+        }
+
+        function resetCoteForm() {
+            document.getElementById('coteEditId').value = '';
+            document.getElementById('coteModel').value = '';
+            document.getElementById('coteBrand').value = '';
+            document.getElementById('coteEtat').value = 'Neuf / Scellé';
+            document.getElementById('cotePrice').value = '';
+            document.getElementById('coteNote').value = '';
+            document.getElementById('coteFormTitle').textContent = 'Ajouter une estimation au tableau Cote DZ';
+        }
+
+        function editCoteItem(coteId) {
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            const item = (appState.cote || []).find((r) => r.id === coteId);
+            if (!item) return;
+
+            openTab('cote');
+            const panel = document.getElementById('coteAdminPanel');
+            panel.classList.add('open');
+
+            document.getElementById('coteEditId').value = item.id;
+            document.getElementById('coteModel').value = item.model || '';
+            document.getElementById('coteBrand').value = item.brand || '';
+            document.getElementById('coteEtat').value = item.etat || 'Neuf / Scellé';
+            document.getElementById('cotePrice').value = item.price || '';
+            document.getElementById('coteNote').value = item.note || '';
+            document.getElementById('coteFormTitle').textContent = 'Modifier l’estimation Cote DZ';
+        }
+
+        async function saveCoteItem(event) {
+            event.preventDefault();
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            clearFeedback();
+
+            const existingId = (document.getElementById('coteEditId')?.value || '').trim();
+            const model = (document.getElementById('coteModel')?.value || '').trim();
+            const brand = (document.getElementById('coteBrand')?.value || '').trim();
+            const etat = (document.getElementById('coteEtat')?.value || '').trim();
+            const price = (document.getElementById('cotePrice')?.value || '').trim();
+            const note = (document.getElementById('coteNote')?.value || '').trim();
+
+            const id = existingId || `cote-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+            const existingRow = (appState.cote || []).find((r) => r.id === id);
+
+            const coteDoc = {
+                id,
+                model,
+                brand,
+                etat,
+                price,
+                note,
+                createdAt: existingRow ? (existingRow.createdAt || Date.now()) : Date.now(),
+                updatedAt: Date.now()
+            };
+
+            const nextList = existingRow
+                ? appState.cote.map((r) => (r.id === id ? coteDoc : r))
+                : [coteDoc, ...(appState.cote || [])];
+
+            appState.cote = nextList;
+            saveLocalJson(STORAGE_KEYS.cote, appState.cote);
+            renderCoteTable();
+
+            if (db) {
+                try {
+                    await db.collection('cote_dz').doc(id).set(coteDoc, { merge: true });
+                    updateCloudStatus(true, 'تم حفظ بيانات Cote DZ في Firestore بنجاح');
+                    showFeedback('تم حفظ بيانات Cote DZ في Firestore بنجاح.', 'success');
+                } catch (err) {
+                    const msg = formatFirestoreError(err, 'حفظ Cote DZ');
+                    updateCloudStatus(false, msg);
+                    showFeedback(msg, 'error');
+                }
+            }
+
+            resetCoteForm();
+            document.getElementById('coteAdminPanel').classList.remove('open');
+        }
+
+        async function deleteCoteItem(coteId) {
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            clearFeedback();
+            appState.cote = (appState.cote || []).filter((r) => r.id !== coteId);
+            saveLocalJson(STORAGE_KEYS.cote, appState.cote);
+            renderCoteTable();
+
+            if (db) {
+                try {
+                    await db.collection('cote_dz').doc(coteId).delete();
+                    updateCloudStatus(true, 'تم حذف الصف من جدول Cote DZ في Firestore');
+                    showFeedback('تم حذف الصف من جدول Cote DZ في Firestore.', 'success');
+                } catch (err) {
+                    const msg = formatFirestoreError(err, 'حذف صف Cote DZ');
+                    updateCloudStatus(false, msg);
+                    showFeedback(msg, 'error');
+                }
+            }
+        }
+
+        /* =====================================================================
+           8. COORDONNÉES DU PROPRIÉTAIRE & 3 PUBLICITÉS CONFIGURABLES
+        ===================================================================== */
+        function renderOwnerContacts() {
+            const bar = document.getElementById('ownerContactsBar');
+            if (!bar) return;
+            const o = appState.owner || DEFAULT_OWNER;
+            const waUrl = buildWhatsAppUrl(o.whatsapp);
+            const phoneClean = (o.phone || '').replace(/[^\d+]/g, '');
+
+            const pills = [];
+            if (o.phone) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="tel:${escapeHtml(phoneClean)}"><i class="fa-solid fa-phone"></i> ${escapeHtml(o.phone)}</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (waUrl) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (o.facebook) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="${escapeHtml(o.facebook)}" target="_blank" rel="noopener"><i class="fa-brands fa-facebook"></i> Facebook</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (o.instagram) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="${escapeHtml(o.instagram)}" target="_blank" rel="noopener"><i class="fa-brands fa-instagram"></i> Instagram</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (o.tiktok) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="${escapeHtml(o.tiktok)}" target="_blank" rel="noopener"><i class="fa-brands fa-tiktok"></i> TikTok</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (o.email) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link" href="mailto:${escapeHtml(o.email)}"><i class="fa-solid fa-envelope"></i> Email</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+            if (o.pubLink) {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <a class="owner-link owner-pub-link" href="${escapeHtml(o.pubLink)}" target="_blank" rel="noopener"><i class="fa-solid fa-bullhorn"></i> Pour vos publicités</a>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            } else {
+                pills.push(`
+                    <span class="owner-contact-pill-wrap">
+                        <button type="button" class="owner-link owner-pub-link" onclick="openAdModal(1)"><i class="fa-solid fa-bullhorn"></i> Pour vos publicités</button>
+                        <button type="button" class="btn-top-edit-contact" title="Modifier" onclick="openOwnerContactsEditor()"><i class="fa-solid fa-pen"></i></button>
+                    </span>
+                `);
+            }
+
+            bar.innerHTML = pills.join('');
+        }
+
+        function buildAdActionButtons(adObj) {
+            if (!adObj) return '';
+            const btns = [];
+            const phoneClean = (adObj.phone || '').replace(/[^\d+]/g, '');
+            const waUrl = buildWhatsAppUrl(adObj.whatsapp);
+            if (phoneClean) {
+                btns.push(`<a class="sponsor-action-btn sponsor-phone" href="tel:${escapeHtml(phoneClean)}" onclick="event.stopPropagation()"><i class="fa-solid fa-phone"></i> Appeler</a>`);
+            }
+            if (waUrl) {
+                btns.push(`<a class="sponsor-action-btn" style="background:#25d366;" href="${escapeHtml(waUrl)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="fa-brands fa-whatsapp"></i> WhatsApp</a>`);
+            }
+            if (adObj.fb) {
+                btns.push(`<a class="sponsor-action-btn sponsor-fb" href="${escapeHtml(adObj.fb)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="fa-brands fa-facebook"></i> Facebook</a>`);
+            }
+            if (adObj.ig) {
+                btns.push(`<a class="sponsor-action-btn sponsor-ig" href="${escapeHtml(adObj.ig)}" target="_blank" rel="noopener" onclick="event.stopPropagation()"><i class="fa-brands fa-instagram"></i> Instagram</a>`);
+            }
+            if (adObj.email) {
+                btns.push(`<a class="sponsor-action-btn sponsor-email" href="mailto:${escapeHtml(adObj.email)}" onclick="event.stopPropagation()"><i class="fa-solid fa-envelope"></i> Email</a>`);
+            }
+            return btns.join('');
+        }
+
+        function renderAllAds() {
+            const ads = appState.ads || DEFAULT_ADS;
+            const workspace = document.getElementById('pageWorkspace');
+            const layout = ads.layout === 'bottom' ? 'bottom' : 'sides';
+            if (workspace) {
+                workspace.className = `page-workspace layout-${layout}`;
+            }
+
+            // Publicité 1
+            const wideSection = document.getElementById('wideSponsorSection');
+            const ad1 = ads.ad1 || DEFAULT_ADS.ad1;
+            if (wideSection) {
+                if (!ad1.title && !ad1.desc && !ad1.img) {
+                    wideSection.innerHTML = '';
+                } else {
+                    const img1 = ad1.img || 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1400&q=80';
+                    wideSection.innerHTML = `
+                        <div class="wide-sponsor-box" onclick="openAdModal(1)">
+                            <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(ad1.title || 'Publicité 1')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
+                            <div class="wide-sponsor-body">
+                                <div class="wide-sponsor-text">
+                                    <span class="wide-sponsor-tag"><i class="fa-solid fa-bullhorn"></i> ${escapeHtml(ad1.tag || 'PUBLICITÉ 1 (by Joy)')}</span>
+                                    <div class="wide-sponsor-title">${escapeHtml(ad1.title || '')}</div>
+                                    <div class="wide-sponsor-desc">${escapeHtml(ad1.desc || '')}</div>
+                                </div>
+                                <div class="wide-sponsor-links">${buildAdActionButtons(ad1)}</div>
+                            </div>
+                        </div>
+                    `;
+                }
+            }
+
+            // Publicités 2 et 3
+            const ad2 = ads.ad2 || DEFAULT_ADS.ad2;
+            const ad3 = ads.ad3 || DEFAULT_ADS.ad3;
+
+            const card2Html = renderSideAdCard(2, ad2, 'PUB 2');
+            const card3Html = renderSideAdCard(3, ad3, 'PUB 3');
+
+            const leftSlot = document.getElementById('leftAdSlot');
+            const rightSlot = document.getElementById('rightAdSlot');
+            const bottomRow = document.getElementById('bottomAdsRow');
+
+            if (leftSlot) leftSlot.innerHTML = card2Html;
+            if (rightSlot) rightSlot.innerHTML = card3Html;
+            if (bottomRow) bottomRow.innerHTML = `${card2Html}${card3Html}`;
+        }
+
+        function renderSideAdCard(num, adObj, defaultBadge) {
+            if (!adObj || (!adObj.title && !adObj.desc && !adObj.img)) {
+                return '';
+            }
+            const imgSrc = adObj.img || `https://placehold.co/420x240/14161b/ffffff?text=Pub+${num}`;
+            const badgeText = adObj.badge || defaultBadge || `PUB ${num}`;
+            return `
+                <div class="side-ad-card" onclick="openAdModal(${num})">
+                    <img class="side-ad-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(adObj.title || 'Publicité')}" onerror="this.onerror=null;this.src='https://placehold.co/420x240/14161b/ffffff?text=March%C3%A9+Phone';">
+                    <div class="side-ad-body">
+                        <span class="side-ad-badge"><i class="fa-solid fa-bullhorn"></i> ${escapeHtml(badgeText)}</span>
+                        <div class="side-ad-title">${escapeHtml(adObj.title || '')}</div>
+                        <div class="side-ad-desc">${escapeHtml(adObj.desc || '')}</div>
+                        <div class="side-ad-links">${buildAdActionButtons(adObj)}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function openAdModal(adNum) {
+            const ads = appState.ads || DEFAULT_ADS;
+            const adObj = adNum === 1 ? ads.ad1 : (adNum === 2 ? ads.ad2 : ads.ad3);
+            document.getElementById('adModalTitle').textContent = (adObj && adObj.title) ? adObj.title : 'Espace Publicitaire & Contact';
+            document.getElementById('adModalDesc').textContent = (adObj && adObj.desc) ? adObj.desc : 'Contactez notre équipe pour toute demande commerciale ou partenariat.';
+            document.getElementById('adModalLinks').innerHTML = buildAdActionButtons(adObj);
+            openModal('adModal');
+        }
+
+        /* =====================================================================
+           9. MODALE ADMINISTRATION, CONNEXION, RÉCUPÉRATION & SAUVEGARDE
+        ===================================================================== */
+        function getCurrentAdminPassword() {
+            const custom = appState.adminConfig && appState.adminConfig.password;
+            return (custom && String(custom).trim()) ? String(custom).trim() : DEFAULT_ADMIN_PASS;
+        }
+
+        function openAdminModal() {
+            clearFeedback('adminModalFeedback');
+            syncAdminModalViews();
+            if (appState.isAdminLogged) {
+                fillAdminInputsFromState();
+            } else {
+                const passInput = document.getElementById('adminPassInput');
+                if (passInput) passInput.value = '';
+            }
+            openModal('adminModal');
+        }
+
+        function openOwnerContactsEditor() {
+            if (!appState.isAdminLogged) {
+                openAdminModal();
+                return;
+            }
+            openAdminModal();
+            setTimeout(() => {
+                const block = document.getElementById('ownerContactsAdminBlock');
+                if (block) block.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            }, 120);
+        }
+
+        function syncAdminModalViews() {
+            const loginStep = document.getElementById('adminLoginStep');
+            const panelStep = document.getElementById('adminPanelStep');
+            const btn = document.getElementById('adminToggleBtn');
+            const label = document.getElementById('adminBtnLabel');
+            const coteBtn = document.getElementById('btnToggleCoteAdmin');
+
+            if (appState.isAdminLogged) {
+                document.body.classList.add('admin-mode');
+                if (loginStep) loginStep.style.display = 'none';
+                if (panelStep) panelStep.style.display = 'block';
+                if (btn) btn.classList.add('admin-active');
+                if (label) label.textContent = 'Admin Actif';
+                if (coteBtn) coteBtn.style.display = 'inline-flex';
+            } else {
+                document.body.classList.remove('admin-mode');
+                if (loginStep) loginStep.style.display = 'block';
+                if (panelStep) panelStep.style.display = 'none';
+                if (btn) btn.classList.remove('admin-active');
+                if (label) label.textContent = 'Admin';
+                if (coteBtn) coteBtn.style.display = 'none';
+                const cotePanel = document.getElementById('coteAdminPanel');
+                if (cotePanel) cotePanel.classList.remove('open');
+            }
+            renderCoteTable();
+        }
+
+        function verifyAdminPassword() {
+            const entered = (document.getElementById('adminPassInput')?.value || '').trim();
+            if (entered === getCurrentAdminPassword()) {
+                appState.isAdminLogged = true;
+                localStorage.setItem(STORAGE_KEYS.isAdminLogged, 'true');
+                clearFeedback('adminModalFeedback');
+                syncAdminModalViews();
+                fillAdminInputsFromState();
+                showFeedback('تم تسجيل الدخول إلى وضع المشرف بنجاح.', 'success', 'adminModalFeedback');
+            } else {
+                showFeedback('كلمة مرور المشرف غير صحيحة.', 'error', 'adminModalFeedback');
+            }
+        }
+
+        function logoutAdmin() {
+            appState.isAdminLogged = false;
+            localStorage.setItem(STORAGE_KEYS.isAdminLogged, 'false');
+            syncAdminModalViews();
+            closeModal('adminModal');
+        }
+
+        function toggleRecoveryBox() {
+            const box = document.getElementById('recoveryBox');
+            if (!box) return;
+            box.style.display = box.style.display === 'none' ? 'block' : 'none';
+        }
+
+        async function recoverAdminPassword() {
+            const contactInput = (document.getElementById('recoveryContactInput')?.value || '').trim().toLowerCase();
+            const newPass = (document.getElementById('recoveryNewPassInput')?.value || '').trim();
+            const savedContact = (appState.adminConfig?.recoveryContact || DEFAULT_ADMIN_CONFIG.recoveryContact).trim().toLowerCase();
+
+            if (!contactInput || contactInput !== savedContact) {
+                showFeedback('بيانات الاسترجاع غير مطابقة للمسجل.', 'error', 'adminModalFeedback');
+                return;
+            }
+            if (!newPass || newPass.length < 4) {
+                showFeedback('يرجى إدخال كلمة مرور جديدة (4 أحرف على الأقل).', 'error', 'adminModalFeedback');
+                return;
+            }
+
+            appState.adminConfig.password = newPass;
+            const res = await persistSiteSettingsToFirestore();
+            if (res.ok) {
+                showFeedback('تم تحديث كلمة المرور وحفظها في Firestore بنجاح.', 'success', 'adminModalFeedback');
+            } else {
+                showFeedback(res.message, 'error', 'adminModalFeedback');
+            }
+        }
+
+        function fillAdminInputsFromState() {
+            const o = appState.owner || DEFAULT_OWNER;
+            document.getElementById('ownerPhoneInput').value = o.phone || '';
+            document.getElementById('ownerWhatsappInput').value = o.whatsapp || '';
+            document.getElementById('ownerFacebookInput').value = o.facebook || '';
+            document.getElementById('ownerInstagramInput').value = o.instagram || '';
+            document.getElementById('ownerTiktokInput').value = o.tiktok || '';
+            document.getElementById('ownerEmailInput').value = o.email || '';
+            document.getElementById('ownerPubLinkInput').value = o.pubLink || '';
+
+            const ads = appState.ads || DEFAULT_ADS;
+            document.getElementById('adsLayoutSelect').value = ads.layout || 'sides';
+
+            const ad1 = ads.ad1 || DEFAULT_ADS.ad1;
+            document.getElementById('ad1Tag').value = ad1.tag || '';
+            document.getElementById('ad1Title').value = ad1.title || '';
+            document.getElementById('ad1Desc').value = ad1.desc || '';
+            document.getElementById('ad1Img').value = ad1.img || '';
+            document.getElementById('ad1Phone').value = ad1.phone || '';
+            document.getElementById('ad1Whatsapp').value = ad1.whatsapp || '';
+            document.getElementById('ad1Fb').value = ad1.fb || '';
+            document.getElementById('ad1Ig').value = ad1.ig || '';
+            document.getElementById('ad1Email').value = ad1.email || '';
+
+            const ad2 = ads.ad2 || DEFAULT_ADS.ad2;
+            document.getElementById('ad2Title').value = ad2.title || '';
+            document.getElementById('ad2Desc').value = ad2.desc || '';
+            document.getElementById('ad2Img').value = ad2.img || '';
+            document.getElementById('ad2Phone').value = ad2.phone || '';
+            document.getElementById('ad2Whatsapp').value = ad2.whatsapp || '';
+            document.getElementById('ad2Fb').value = ad2.fb || '';
+            document.getElementById('ad2Ig').value = ad2.ig || '';
+            document.getElementById('ad2Email').value = ad2.email || '';
+
+            const ad3 = ads.ad3 || DEFAULT_ADS.ad3;
+            document.getElementById('ad3Title').value = ad3.title || '';
+            document.getElementById('ad3Desc').value = ad3.desc || '';
+            document.getElementById('ad3Img').value = ad3.img || '';
+            document.getElementById('ad3Phone').value = ad3.phone || '';
+            document.getElementById('ad3Whatsapp').value = ad3.whatsapp || '';
+            document.getElementById('ad3Fb').value = ad3.fb || '';
+            document.getElementById('ad3Ig').value = ad3.ig || '';
+            document.getElementById('ad3Email').value = ad3.email || '';
+
+            document.getElementById('adminRecoveryContactInput').value = appState.adminConfig?.recoveryContact || '';
+            document.getElementById('adminNewPassInput').value = '';
+        }
+
+        function clearSingleAd(adNum) {
+            if (adNum === 1) {
+                ['ad1Tag', 'ad1Title', 'ad1Desc', 'ad1Img', 'ad1Phone', 'ad1Whatsapp', 'ad1Fb', 'ad1Ig', 'ad1Email'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            } else if (adNum === 2) {
+                ['ad2Title', 'ad2Desc', 'ad2Img', 'ad2Phone', 'ad2Whatsapp', 'ad2Fb', 'ad2Ig', 'ad2Email'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            } else if (adNum === 3) {
+                ['ad3Title', 'ad3Desc', 'ad3Img', 'ad3Phone', 'ad3Whatsapp', 'ad3Fb', 'ad3Ig', 'ad3Email'].forEach((id) => {
+                    const el = document.getElementById(id);
+                    if (el) el.value = '';
+                });
+            }
+            showFeedback(`تم تفريغ حقول الإعلان ${adNum}. اضغط على "Enregistrer tout dans Firestore" لتثبيت الحذف.`, 'success', 'adminModalFeedback');
+        }
+
+        async function saveAllAdminSettings() {
+            if (!appState.isAdminLogged) return;
+            clearFeedback('adminModalFeedback');
+            clearFeedback();
+
+            appState.owner = {
+                phone: (document.getElementById('ownerPhoneInput')?.value || '').trim(),
+                whatsapp: (document.getElementById('ownerWhatsappInput')?.value || '').trim(),
+                facebook: (document.getElementById('ownerFacebookInput')?.value || '').trim(),
+                instagram: (document.getElementById('ownerInstagramInput')?.value || '').trim(),
+                tiktok: (document.getElementById('ownerTiktokInput')?.value || '').trim(),
+                email: (document.getElementById('ownerEmailInput')?.value || '').trim(),
+                pubLink: (document.getElementById('ownerPubLinkInput')?.value || '').trim()
+            };
+
+            appState.ads = {
+                layout: document.getElementById('adsLayoutSelect')?.value || 'sides',
+                ad1: {
+                    tag: (document.getElementById('ad1Tag')?.value || '').trim(),
+                    title: (document.getElementById('ad1Title')?.value || '').trim(),
+                    desc: (document.getElementById('ad1Desc')?.value || '').trim(),
+                    img: (document.getElementById('ad1Img')?.value || '').trim(),
+                    phone: (document.getElementById('ad1Phone')?.value || '').trim(),
+                    whatsapp: (document.getElementById('ad1Whatsapp')?.value || '').trim(),
+                    fb: (document.getElementById('ad1Fb')?.value || '').trim(),
+                    ig: (document.getElementById('ad1Ig')?.value || '').trim(),
+                    email: (document.getElementById('ad1Email')?.value || '').trim()
+                },
+                ad2: {
+                    title: (document.getElementById('ad2Title')?.value || '').trim(),
+                    desc: (document.getElementById('ad2Desc')?.value || '').trim(),
+                    img: (document.getElementById('ad2Img')?.value || '').trim(),
+                    phone: (document.getElementById('ad2Phone')?.value || '').trim(),
+                    whatsapp: (document.getElementById('ad2Whatsapp')?.value || '').trim(),
+                    fb: (document.getElementById('ad2Fb')?.value || '').trim(),
+                    ig: (document.getElementById('ad2Ig')?.value || '').trim(),
+                    email: (document.getElementById('ad2Email')?.value || '').trim()
+                },
+                ad3: {
+                    title: (document.getElementById('ad3Title')?.value || '').trim(),
+                    desc: (document.getElementById('ad3Desc')?.value || '').trim(),
+                    img: (document.getElementById('ad3Img')?.value || '').trim(),
+                    phone: (document.getElementById('ad3Phone')?.value || '').trim(),
+                    whatsapp: (document.getElementById('ad3Whatsapp')?.value || '').trim(),
+                    fb: (document.getElementById('ad3Fb')?.value || '').trim(),
+                    ig: (document.getElementById('ad3Ig')?.value || '').trim(),
+                    email: (document.getElementById('ad3Email')?.value || '').trim()
+                }
+            };
+
+            const recContact = (document.getElementById('adminRecoveryContactInput')?.value || '').trim();
+            const newPass = (document.getElementById('adminNewPassInput')?.value || '').trim();
+            appState.adminConfig = {
+                password: newPass || getCurrentAdminPassword(),
+                recoveryContact: recContact || DEFAULT_ADMIN_CONFIG.recoveryContact
+            };
+
+            renderOwnerContacts();
+            renderAllAds();
+
+            const res = await persistSiteSettingsToFirestore();
+            if (res.ok) {
+                showFeedback('تم حفظ جميع الروابط والأرقام والإعلانات والإعدادات في Firestore بنجاح.', 'success', 'adminModalFeedback');
+                showFeedback('تم حفظ الإعدادات والروابط والإعلانات في Firestore بنجاح.', 'success');
+            } else {
+                showFeedback(res.message, 'error', 'adminModalFeedback');
+                showFeedback(res.message, 'error');
+            }
+        }
+
+        /* =====================================================================
+           10. GESTION DES MODALES & ÉCHAPPEMENT HTML
+        ===================================================================== */
+        function openModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.add('open');
+        }
+
+        function closeModal(modalId) {
+            const modal = document.getElementById(modalId);
+            if (modal) modal.classList.remove('open');
+        }
+
+        function closeModalOnBackdrop(event, modalId) {
+            if (event.target && event.target.id === modalId) {
+                closeModal(modalId);
+            }
+        }
+
+        function escapeHtml(str) {
+            return String(str ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        // Démarrage initial de l'interface puis connexion Firestore
+        window.addEventListener('DOMContentLoaded', () => {
+            renderOwnerContacts();
+            renderAllAds();
+            renderAllListings();
+            renderCoteTable();
+            syncAdminModalViews();
+            initFirebaseMarchePhone();
+        });
+    </script>
+</body>
+</html>
