@@ -3142,6 +3142,21 @@
             return btns.join('');
         }
 
+        function isDefaultPlaceholderAd(adNum, adObj) {
+            if (!adObj) return true;
+            const def = adNum === 1 ? DEFAULT_ADS.ad1 : (adNum === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3);
+            const title = (adObj.title || '').trim();
+            const desc = (adObj.desc || '').trim();
+            const img = (adObj.img || '').trim();
+            const hasAnyContent = Boolean(title || desc || img || adObj.phone || adObj.whatsapp || adObj.fb || adObj.ig || adObj.email);
+            if (!hasAnyContent) return true;
+
+            const isDefaultTitle = title === def.title || /^Espace Publicitaire \d+ disponible$/i.test(title);
+            const isDefaultDesc = desc === def.desc || /^Cliquez sur Admin pour ajouter une nouvelle publicité\.?$/i.test(desc);
+            const isDefaultImg = !img || img === def.img;
+            return isDefaultTitle && isDefaultDesc && isDefaultImg;
+        }
+
         function renderAllAds() {
             const ads = appState.ads || DEFAULT_ADS;
             const workspace = document.getElementById('pageWorkspace');
@@ -3152,12 +3167,12 @@
 
             // Publicité 1
             const wideSection = document.getElementById('wideSponsorSection');
-            const ad1 = ads.ad1 || DEFAULT_ADS.ad1;
+            const rawAd1 = ads.ad1 || DEFAULT_ADS.ad1;
+            const isDefault1 = isDefaultPlaceholderAd(1, rawAd1);
+            const ad1 = isDefault1 ? DEFAULT_ADS.ad1 : rawAd1;
             if (wideSection) {
-                if (!ad1.title && !ad1.desc && !ad1.img) {
-                    wideSection.innerHTML = '';
-                } else {
-                    const img1 = ad1.img || 'https://images.unsplash.com/photo-1511707171634-5f897ff02aa9?auto=format&fit=crop&w=1400&q=80';
+                const img1 = ad1.img || DEFAULT_ADS.ad1.img;
+                if (isDefault1) {
                     wideSection.innerHTML = `
                         <div class="wide-sponsor-box" onclick="openAdModal(1)">
                             <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(ad1.title || 'Publicité 1')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
@@ -3169,6 +3184,28 @@
                                 </div>
                                 <div class="wide-sponsor-links">${buildAdActionButtons(ad1)}</div>
                             </div>
+                        </div>
+                    `;
+                } else {
+                    const clientTitle1 = (ad1.title || '').trim();
+                    const clientDesc1 = (ad1.desc || '').trim();
+                    const clientBtns1 = buildAdActionButtons(ad1);
+                    const hasClientBody1 = Boolean(clientTitle1 || clientDesc1 || clientBtns1);
+
+                    wideSection.innerHTML = `
+                        <div class="wide-sponsor-box" onclick="openAdModal(1)">
+                            <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(clientTitle1 || 'Annonce sponsorisée')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
+                            ${hasClientBody1 ? `
+                                <div class="wide-sponsor-body">
+                                    ${(clientTitle1 || clientDesc1) ? `
+                                        <div class="wide-sponsor-text">
+                                            ${clientTitle1 ? `<div class="wide-sponsor-title">${escapeHtml(clientTitle1)}</div>` : ''}
+                                            ${clientDesc1 ? `<div class="wide-sponsor-desc">${escapeHtml(clientDesc1)}</div>` : ''}
+                                        </div>
+                                    ` : ''}
+                                    ${clientBtns1 ? `<div class="wide-sponsor-links">${clientBtns1}</div>` : ''}
+                                </div>
+                            ` : ''}
                         </div>
                     `;
                 }
@@ -3190,30 +3227,53 @@
             if (bottomRow) bottomRow.innerHTML = `${card2Html}${card3Html}`;
         }
 
-        function renderSideAdCard(num, adObj, defaultBadge) {
-            if (!adObj || (!adObj.title && !adObj.desc && !adObj.img)) {
-                return '';
+        function renderSideAdCard(num, rawAdObj, defaultBadge) {
+            const defaultAd = num === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3;
+            const isDefault = isDefaultPlaceholderAd(num, rawAdObj);
+            const adObj = isDefault ? defaultAd : rawAdObj;
+            const imgSrc = adObj.img || defaultAd.img;
+
+            if (isDefault) {
+                const badgeText = adObj.badge || defaultBadge || `PUB ${num}`;
+                return `
+                    <div class="side-ad-card" onclick="openAdModal(${num})">
+                        <img class="side-ad-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(adObj.title || 'Publicité')}" onerror="this.onerror=null;this.src='https://placehold.co/420x240/14161b/ffffff?text=March%C3%A9+Phone';">
+                        <div class="side-ad-body">
+                            <span class="side-ad-badge"><i class="fa-solid fa-bullhorn"></i> ${escapeHtml(badgeText)}</span>
+                            <div class="side-ad-title">${escapeHtml(adObj.title || '')}</div>
+                            <div class="side-ad-desc">${escapeHtml(adObj.desc || '')}</div>
+                            <div class="side-ad-links">${buildAdActionButtons(adObj)}</div>
+                        </div>
+                    </div>
+                `;
             }
-            const imgSrc = adObj.img || `https://placehold.co/420x240/14161b/ffffff?text=Pub+${num}`;
-            const badgeText = adObj.badge || defaultBadge || `PUB ${num}`;
+
+            const clientTitle = (adObj.title || '').trim();
+            const clientDesc = (adObj.desc || '').trim();
+            const clientBtns = buildAdActionButtons(adObj);
+            const hasClientBody = Boolean(clientTitle || clientDesc || clientBtns);
+
             return `
                 <div class="side-ad-card" onclick="openAdModal(${num})">
-                    <img class="side-ad-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(adObj.title || 'Publicité')}" onerror="this.onerror=null;this.src='https://placehold.co/420x240/14161b/ffffff?text=March%C3%A9+Phone';">
-                    <div class="side-ad-body">
-                        <span class="side-ad-badge"><i class="fa-solid fa-bullhorn"></i> ${escapeHtml(badgeText)}</span>
-                        <div class="side-ad-title">${escapeHtml(adObj.title || '')}</div>
-                        <div class="side-ad-desc">${escapeHtml(adObj.desc || '')}</div>
-                        <div class="side-ad-links">${buildAdActionButtons(adObj)}</div>
-                    </div>
+                    <img class="side-ad-img" src="${escapeHtml(imgSrc)}" alt="${escapeHtml(clientTitle || 'Annonce sponsorisée')}" onerror="this.onerror=null;this.src='https://placehold.co/420x240/14161b/ffffff?text=March%C3%A9+Phone';">
+                    ${hasClientBody ? `
+                        <div class="side-ad-body">
+                            ${clientTitle ? `<div class="side-ad-title">${escapeHtml(clientTitle)}</div>` : ''}
+                            ${clientDesc ? `<div class="side-ad-desc">${escapeHtml(clientDesc)}</div>` : ''}
+                            ${clientBtns ? `<div class="side-ad-links">${clientBtns}</div>` : ''}
+                        </div>
+                    ` : ''}
                 </div>
             `;
         }
 
         function openAdModal(adNum) {
             const ads = appState.ads || DEFAULT_ADS;
-            const adObj = adNum === 1 ? ads.ad1 : (adNum === 2 ? ads.ad2 : ads.ad3);
+            const rawAdObj = adNum === 1 ? ads.ad1 : (adNum === 2 ? ads.ad2 : ads.ad3);
+            const isDefault = isDefaultPlaceholderAd(adNum, rawAdObj);
+            const adObj = isDefault ? (adNum === 1 ? DEFAULT_ADS.ad1 : (adNum === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3)) : rawAdObj;
             document.getElementById('adModalTitle').textContent = (adObj && adObj.title) ? adObj.title : 'Espace Publicitaire & Contact';
-            document.getElementById('adModalDesc').textContent = (adObj && adObj.desc) ? adObj.desc : 'Contactez notre équipe pour toute demande commerciale ou partenariat.';
+            document.getElementById('adModalDesc').textContent = (adObj && adObj.desc) ? adObj.desc : (isDefault ? 'Contactez notre équipe pour toute demande commerciale ou partenariat.' : '');
             document.getElementById('adModalLinks').innerHTML = buildAdActionButtons(adObj);
             openModal('adModal');
         }
@@ -3376,23 +3436,65 @@
         }
 
         function clearSingleAd(adNum) {
+            const def = adNum === 1 ? DEFAULT_ADS.ad1 : (adNum === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3);
             if (adNum === 1) {
-                ['ad1Tag', 'ad1Title', 'ad1Desc', 'ad1Img', 'ad1Phone', 'ad1Whatsapp', 'ad1Fb', 'ad1Ig', 'ad1Email'].forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = '';
-                });
+                document.getElementById('ad1Tag').value = def.tag || '';
+                document.getElementById('ad1Title').value = def.title || '';
+                document.getElementById('ad1Desc').value = def.desc || '';
+                document.getElementById('ad1Img').value = def.img || '';
+                document.getElementById('ad1Phone').value = def.phone || '';
+                document.getElementById('ad1Whatsapp').value = def.whatsapp || '';
+                document.getElementById('ad1Fb').value = def.fb || '';
+                document.getElementById('ad1Ig').value = def.ig || '';
+                document.getElementById('ad1Email').value = def.email || '';
             } else if (adNum === 2) {
-                ['ad2Title', 'ad2Desc', 'ad2Img', 'ad2Phone', 'ad2Whatsapp', 'ad2Fb', 'ad2Ig', 'ad2Email'].forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = '';
-                });
+                document.getElementById('ad2Title').value = def.title || '';
+                document.getElementById('ad2Desc').value = def.desc || '';
+                document.getElementById('ad2Img').value = def.img || '';
+                document.getElementById('ad2Phone').value = def.phone || '';
+                document.getElementById('ad2Whatsapp').value = def.whatsapp || '';
+                document.getElementById('ad2Fb').value = def.fb || '';
+                document.getElementById('ad2Ig').value = def.ig || '';
+                document.getElementById('ad2Email').value = def.email || '';
             } else if (adNum === 3) {
-                ['ad3Title', 'ad3Desc', 'ad3Img', 'ad3Phone', 'ad3Whatsapp', 'ad3Fb', 'ad3Ig', 'ad3Email'].forEach((id) => {
-                    const el = document.getElementById(id);
-                    if (el) el.value = '';
-                });
+                document.getElementById('ad3Title').value = def.title || '';
+                document.getElementById('ad3Desc').value = def.desc || '';
+                document.getElementById('ad3Img').value = def.img || '';
+                document.getElementById('ad3Phone').value = def.phone || '';
+                document.getElementById('ad3Whatsapp').value = def.whatsapp || '';
+                document.getElementById('ad3Fb').value = def.fb || '';
+                document.getElementById('ad3Ig').value = def.ig || '';
+                document.getElementById('ad3Email').value = def.email || '';
             }
-            showFeedback(`تم تفريغ حقول الإعلان ${adNum}. اضغط على "Enregistrer tout dans Firestore" لتثبيت الحذف.`, 'success', 'adminModalFeedback');
+            showFeedback(`تم إعادة الإعلان ${adNum} إلى الوضع الافتراضي (مساحة إعلانية شاغرة). اضغط على "Enregistrer tout dans Firestore" لتأكيد التغيير.`, 'success', 'adminModalFeedback');
+        }
+
+        function normalizeClientAdBeforeSave(adNum, rawData) {
+            const def = adNum === 1 ? DEFAULT_ADS.ad1 : (adNum === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3);
+            if (isDefaultPlaceholderAd(adNum, rawData)) {
+                return structuredCloneSafe(def);
+            }
+
+            const cleaned = { ...rawData };
+            if ((cleaned.title || '').trim() === def.title || /^Espace Publicitaire \d+ disponible$/i.test((cleaned.title || '').trim())) {
+                cleaned.title = '';
+            }
+            if ((cleaned.desc || '').trim() === def.desc || /^Cliquez sur Admin pour ajouter une nouvelle publicité\.?$/i.test((cleaned.desc || '').trim())) {
+                cleaned.desc = '';
+            }
+            if ((cleaned.phone || '').trim() === def.phone) {
+                cleaned.phone = '';
+            }
+            if ((cleaned.whatsapp || '').trim() === def.whatsapp) {
+                cleaned.whatsapp = '';
+            }
+            if (adNum === 1 && (cleaned.fb || '').trim() === DEFAULT_ADS.ad1.fb) {
+                cleaned.fb = '';
+            }
+            if (adNum === 1 && (cleaned.ig || '').trim() === DEFAULT_ADS.ad1.ig) {
+                cleaned.ig = '';
+            }
+            return cleaned;
         }
 
         async function saveAllAdminSettings() {
@@ -3410,39 +3512,45 @@
                 pubLink: (document.getElementById('ownerPubLinkInput')?.value || '').trim()
             };
 
+            const rawAd1 = {
+                tag: (document.getElementById('ad1Tag')?.value || '').trim(),
+                title: (document.getElementById('ad1Title')?.value || '').trim(),
+                desc: (document.getElementById('ad1Desc')?.value || '').trim(),
+                img: (document.getElementById('ad1Img')?.value || '').trim(),
+                phone: (document.getElementById('ad1Phone')?.value || '').trim(),
+                whatsapp: (document.getElementById('ad1Whatsapp')?.value || '').trim(),
+                fb: (document.getElementById('ad1Fb')?.value || '').trim(),
+                ig: (document.getElementById('ad1Ig')?.value || '').trim(),
+                email: (document.getElementById('ad1Email')?.value || '').trim()
+            };
+
+            const rawAd2 = {
+                title: (document.getElementById('ad2Title')?.value || '').trim(),
+                desc: (document.getElementById('ad2Desc')?.value || '').trim(),
+                img: (document.getElementById('ad2Img')?.value || '').trim(),
+                phone: (document.getElementById('ad2Phone')?.value || '').trim(),
+                whatsapp: (document.getElementById('ad2Whatsapp')?.value || '').trim(),
+                fb: (document.getElementById('ad2Fb')?.value || '').trim(),
+                ig: (document.getElementById('ad2Ig')?.value || '').trim(),
+                email: (document.getElementById('ad2Email')?.value || '').trim()
+            };
+
+            const rawAd3 = {
+                title: (document.getElementById('ad3Title')?.value || '').trim(),
+                desc: (document.getElementById('ad3Desc')?.value || '').trim(),
+                img: (document.getElementById('ad3Img')?.value || '').trim(),
+                phone: (document.getElementById('ad3Phone')?.value || '').trim(),
+                whatsapp: (document.getElementById('ad3Whatsapp')?.value || '').trim(),
+                fb: (document.getElementById('ad3Fb')?.value || '').trim(),
+                ig: (document.getElementById('ad3Ig')?.value || '').trim(),
+                email: (document.getElementById('ad3Email')?.value || '').trim()
+            };
+
             appState.ads = {
                 layout: document.getElementById('adsLayoutSelect')?.value || 'sides',
-                ad1: {
-                    tag: (document.getElementById('ad1Tag')?.value || '').trim(),
-                    title: (document.getElementById('ad1Title')?.value || '').trim(),
-                    desc: (document.getElementById('ad1Desc')?.value || '').trim(),
-                    img: (document.getElementById('ad1Img')?.value || '').trim(),
-                    phone: (document.getElementById('ad1Phone')?.value || '').trim(),
-                    whatsapp: (document.getElementById('ad1Whatsapp')?.value || '').trim(),
-                    fb: (document.getElementById('ad1Fb')?.value || '').trim(),
-                    ig: (document.getElementById('ad1Ig')?.value || '').trim(),
-                    email: (document.getElementById('ad1Email')?.value || '').trim()
-                },
-                ad2: {
-                    title: (document.getElementById('ad2Title')?.value || '').trim(),
-                    desc: (document.getElementById('ad2Desc')?.value || '').trim(),
-                    img: (document.getElementById('ad2Img')?.value || '').trim(),
-                    phone: (document.getElementById('ad2Phone')?.value || '').trim(),
-                    whatsapp: (document.getElementById('ad2Whatsapp')?.value || '').trim(),
-                    fb: (document.getElementById('ad2Fb')?.value || '').trim(),
-                    ig: (document.getElementById('ad2Ig')?.value || '').trim(),
-                    email: (document.getElementById('ad2Email')?.value || '').trim()
-                },
-                ad3: {
-                    title: (document.getElementById('ad3Title')?.value || '').trim(),
-                    desc: (document.getElementById('ad3Desc')?.value || '').trim(),
-                    img: (document.getElementById('ad3Img')?.value || '').trim(),
-                    phone: (document.getElementById('ad3Phone')?.value || '').trim(),
-                    whatsapp: (document.getElementById('ad3Whatsapp')?.value || '').trim(),
-                    fb: (document.getElementById('ad3Fb')?.value || '').trim(),
-                    ig: (document.getElementById('ad3Ig')?.value || '').trim(),
-                    email: (document.getElementById('ad3Email')?.value || '').trim()
-                }
+                ad1: normalizeClientAdBeforeSave(1, rawAd1),
+                ad2: normalizeClientAdBeforeSave(2, rawAd2),
+                ad3: normalizeClientAdBeforeSave(3, rawAd3)
             };
 
             const recContact = (document.getElementById('adminRecoveryContactInput')?.value || '').trim();
@@ -3452,6 +3560,7 @@
                 recoveryContact: recContact || DEFAULT_ADMIN_CONFIG.recoveryContact
             };
 
+            fillAdminInputsFromState();
             renderOwnerContacts();
             renderAllAds();
 
