@@ -129,9 +129,6 @@
             flex-shrink: 0;
         }
 
-        /* Barre d'état Firestore / Notifications globales */
-        }
-
         .by-joy-tag {
             font-family: 'Fredoka', sans-serif;
             font-size: 1.35rem;
@@ -290,7 +287,7 @@
         /* Publicité 1 : Grande bannière sous le bandeau supérieur */
         .wide-sponsor-section {
             width: 100%;
-            margin: 16px 0 18px;
+            margin: 18px 0 22px;
             padding: 0 15px;
         }
 
@@ -299,10 +296,10 @@
             margin: 0 auto;
             background: #14161b;
             color: #ffffff;
-            border-radius: 22px;
+            border-radius: 24px;
             overflow: hidden;
             border: 2px solid #d90429;
-            box-shadow: 0 10px 26px rgba(0, 0, 0, 0.14);
+            box-shadow: 0 12px 30px rgba(0, 0, 0, 0.16);
             cursor: pointer;
             transition: transform 0.2s ease;
         }
@@ -311,12 +308,53 @@
             transform: translateY(-2px);
         }
 
-        .wide-sponsor-banner-img {
+        .wide-sponsor-media-wrap {
+            position: relative;
             width: 100%;
-            height: 220px;
+            height: 300px;
+            background: #101216;
+            overflow: hidden;
+        }
+
+        .wide-sponsor-banner-img,
+        .wide-sponsor-banner-video {
+            width: 100%;
+            height: 100%;
             object-fit: cover;
             display: block;
-            background: #1e222b;
+            background: #101216;
+        }
+
+        .wide-sponsor-video-controls {
+            position: absolute;
+            bottom: 14px;
+            right: 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            z-index: 8;
+        }
+
+        .wide-video-ctrl-btn {
+            background: rgba(20, 22, 27, 0.82);
+            color: #ffffff;
+            border: 1px solid rgba(255, 255, 255, 0.35);
+            padding: 8px 12px;
+            border-radius: 12px;
+            font-size: 0.82rem;
+            font-weight: 700;
+            cursor: pointer;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            backdrop-filter: blur(4px);
+            transition: background 0.2s ease, transform 0.2s ease, color 0.2s ease;
+        }
+
+        .wide-video-ctrl-btn:hover {
+            background: #ffd700;
+            color: #111111;
+            transform: translateY(-1px);
         }
 
         .wide-sponsor-body {
@@ -1290,8 +1328,8 @@
             .categories-bar {
                 grid-template-columns: repeat(3, 1fr);
             }
-            .wide-sponsor-banner-img {
-                height: 170px;
+            .wide-sponsor-media-wrap {
+                height: 245px;
             }
             .cote-toolbar {
                 grid-template-columns: 1fr;
@@ -1308,6 +1346,13 @@
             .categories-bar {
                 grid-template-columns: repeat(2, 1fr);
                 gap: 10px;
+            }
+            .wide-sponsor-media-wrap {
+                height: 215px;
+            }
+            .wide-video-ctrl-btn {
+                padding: 6px 10px;
+                font-size: 0.76rem;
             }
             .page-workspace.layout-bottom .bottom-ads-row,
             .page-workspace.layout-sides .bottom-ads-row {
@@ -1947,15 +1992,26 @@
                         <h4><i class="fa-solid fa-rectangle-ad"></i> Publicité 1 (Grande Bannière)</h4>
                         <button type="button" class="btn-delete-ad" onclick="clearSingleAd(1)">Supprimer Pub 1</button>
                     </div>
+                    <label>Type de média (Image ou Vidéo)</label>
+                    <select id="ad1MediaType" onchange="toggleAd1MediaFields()">
+                        <option value="image">Image</option>
+                        <option value="video">Vidéo</option>
+                    </select>
                     <label>Badge / Tag</label>
                     <input type="text" id="ad1Tag" placeholder="Ex: PUBLICITÉ 1 (by Joy)">
                     <label>Titre</label>
                     <input type="text" id="ad1Title" placeholder="Titre de la publicité 1">
                     <label>Description</label>
                     <textarea id="ad1Desc" rows="2" placeholder="Description courte..."></textarea>
-                    <label>Image URL ou Fichier (compression auto &lt; 1 Mo)</label>
-                    <input type="text" id="ad1Img" placeholder="https://... ou image compressée">
-                    <input type="file" id="ad1File" accept="image/*" onchange="handleAdImageUpload(1, this)">
+                    <div id="ad1ImageFields" style="display:flex; flex-direction:column; gap:8px;">
+                        <label>Image URL ou Fichier (compression auto &lt; 1 Mo)</label>
+                        <input type="text" id="ad1Img" placeholder="https://... ou image compressée">
+                        <input type="file" id="ad1File" accept="image/*" onchange="handleAdImageUpload(1, this)">
+                    </div>
+                    <div id="ad1VideoFields" style="display:none; flex-direction:column; gap:8px;">
+                        <label>Lien vidéo direct (.mp4, .webm, .ogg ou URL vidéo)</label>
+                        <input type="url" id="ad1VideoUrl" placeholder="https://exemple.com/promo-pub1.mp4">
+                    </div>
                     <label>Téléphone / WhatsApp / Facebook / Instagram / Email</label>
                     <input type="text" id="ad1Phone" placeholder="Téléphone">
                     <input type="text" id="ad1Whatsapp" placeholder="WhatsApp (ex: 213669654287)">
@@ -2075,6 +2131,8 @@
         const DEFAULT_ADS = {
             layout: 'sides',
             ad1: {
+                mediaType: 'image',
+                videoUrl: '',
                 tag: 'PUBLICITÉ 1 (by Joy)',
                 title: 'Espace Publicitaire 1 disponible',
                 desc: 'Cliquez sur Admin pour ajouter une nouvelle publicité.',
@@ -3148,13 +3206,54 @@
             const title = (adObj.title || '').trim();
             const desc = (adObj.desc || '').trim();
             const img = (adObj.img || '').trim();
-            const hasAnyContent = Boolean(title || desc || img || adObj.phone || adObj.whatsapp || adObj.fb || adObj.ig || adObj.email);
+            const videoUrl = adNum === 1 ? (adObj.videoUrl || '').trim() : '';
+            const mediaType = adNum === 1 ? (adObj.mediaType || 'image') : 'image';
+            const hasAnyContent = Boolean(title || desc || img || videoUrl || adObj.phone || adObj.whatsapp || adObj.fb || adObj.ig || adObj.email);
             if (!hasAnyContent) return true;
+
+            if (adNum === 1 && mediaType === 'video' && videoUrl) {
+                return false;
+            }
 
             const isDefaultTitle = title === def.title || /^Espace Publicitaire \d+ disponible$/i.test(title);
             const isDefaultDesc = desc === def.desc || /^Cliquez sur Admin pour ajouter une nouvelle publicité\.?$/i.test(desc);
             const isDefaultImg = !img || img === def.img;
-            return isDefaultTitle && isDefaultDesc && isDefaultImg;
+            return isDefaultTitle && isDefaultDesc && isDefaultImg && !videoUrl;
+        }
+
+        function toggleAd1MediaFields() {
+            const typeVal = document.getElementById('ad1MediaType')?.value || 'image';
+            const imgFields = document.getElementById('ad1ImageFields');
+            const vidFields = document.getElementById('ad1VideoFields');
+            if (imgFields) imgFields.style.display = typeVal === 'video' ? 'none' : 'flex';
+            if (vidFields) vidFields.style.display = typeVal === 'video' ? 'flex' : 'none';
+        }
+
+        function toggleWideAdPlayPause(event) {
+            if (event) event.stopPropagation();
+            const vid = document.getElementById('wideAdVideoPlayer');
+            const btn = document.getElementById('wideAdPlayBtn');
+            if (!vid) return;
+            if (vid.paused) {
+                vid.play().catch(() => {});
+                if (btn) btn.innerHTML = `<i class="fa-solid fa-pause"></i> Pause`;
+            } else {
+                vid.pause();
+                if (btn) btn.innerHTML = `<i class="fa-solid fa-play"></i> Lecture`;
+            }
+        }
+
+        function toggleWideAdMute(event) {
+            if (event) event.stopPropagation();
+            const vid = document.getElementById('wideAdVideoPlayer');
+            const btn = document.getElementById('wideAdMuteBtn');
+            if (!vid) return;
+            vid.muted = !vid.muted;
+            if (btn) {
+                btn.innerHTML = vid.muted
+                    ? `<i class="fa-solid fa-volume-xmark"></i> Muet`
+                    : `<i class="fa-solid fa-volume-high"></i> Son`;
+            }
         }
 
         function renderAllAds() {
@@ -3171,11 +3270,32 @@
             const isDefault1 = isDefaultPlaceholderAd(1, rawAd1);
             const ad1 = isDefault1 ? DEFAULT_ADS.ad1 : rawAd1;
             if (wideSection) {
+                const isVideo1 = !isDefault1 && ad1.mediaType === 'video' && Boolean((ad1.videoUrl || '').trim());
                 const img1 = ad1.img || DEFAULT_ADS.ad1.img;
+                const mediaHtml1 = isVideo1
+                    ? `
+                        <div class="wide-sponsor-media-wrap">
+                            <video id="wideAdVideoPlayer" class="wide-sponsor-banner-video" src="${escapeHtml((ad1.videoUrl || '').trim())}" autoplay muted loop playsinline onclick="event.stopPropagation(); toggleWideAdPlayPause(event);"></video>
+                            <div class="wide-sponsor-video-controls" onclick="event.stopPropagation()">
+                                <button type="button" id="wideAdPlayBtn" class="wide-video-ctrl-btn" onclick="toggleWideAdPlayPause(event)">
+                                    <i class="fa-solid fa-pause"></i> Pause
+                                </button>
+                                <button type="button" id="wideAdMuteBtn" class="wide-video-ctrl-btn" onclick="toggleWideAdMute(event)">
+                                    <i class="fa-solid fa-volume-xmark"></i> Muet
+                                </button>
+                            </div>
+                        </div>
+                    `
+                    : `
+                        <div class="wide-sponsor-media-wrap">
+                            <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(ad1.title || 'Publicité 1')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
+                        </div>
+                    `;
+
                 if (isDefault1) {
                     wideSection.innerHTML = `
                         <div class="wide-sponsor-box" onclick="openAdModal(1)">
-                            <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(ad1.title || 'Publicité 1')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
+                            ${mediaHtml1}
                             <div class="wide-sponsor-body">
                                 <div class="wide-sponsor-text">
                                     <span class="wide-sponsor-tag"><i class="fa-solid fa-bullhorn"></i> ${escapeHtml(ad1.tag || 'PUBLICITÉ 1 (by Joy)')}</span>
@@ -3194,7 +3314,7 @@
 
                     wideSection.innerHTML = `
                         <div class="wide-sponsor-box" onclick="openAdModal(1)">
-                            <img class="wide-sponsor-banner-img" src="${escapeHtml(img1)}" alt="${escapeHtml(clientTitle1 || 'Annonce sponsorisée')}" onerror="this.onerror=null;this.src='https://placehold.co/1280x260/1e2022/ffd700?text=March%C3%A9+Phone+(by+Joy)';">
+                            ${mediaHtml1}
                             ${hasClientBody1 ? `
                                 <div class="wide-sponsor-body">
                                     ${(clientTitle1 || clientDesc1) ? `
@@ -3401,6 +3521,9 @@
             document.getElementById('adsLayoutSelect').value = ads.layout || 'sides';
 
             const ad1 = ads.ad1 || DEFAULT_ADS.ad1;
+            document.getElementById('ad1MediaType').value = ad1.mediaType === 'video' ? 'video' : 'image';
+            document.getElementById('ad1VideoUrl').value = ad1.videoUrl || '';
+            toggleAd1MediaFields();
             document.getElementById('ad1Tag').value = ad1.tag || '';
             document.getElementById('ad1Title').value = ad1.title || '';
             document.getElementById('ad1Desc').value = ad1.desc || '';
@@ -3438,6 +3561,9 @@
         function clearSingleAd(adNum) {
             const def = adNum === 1 ? DEFAULT_ADS.ad1 : (adNum === 2 ? DEFAULT_ADS.ad2 : DEFAULT_ADS.ad3);
             if (adNum === 1) {
+                document.getElementById('ad1MediaType').value = def.mediaType || 'image';
+                document.getElementById('ad1VideoUrl').value = def.videoUrl || '';
+                toggleAd1MediaFields();
                 document.getElementById('ad1Tag').value = def.tag || '';
                 document.getElementById('ad1Title').value = def.title || '';
                 document.getElementById('ad1Desc').value = def.desc || '';
@@ -3513,6 +3639,8 @@
             };
 
             const rawAd1 = {
+                mediaType: document.getElementById('ad1MediaType')?.value === 'video' ? 'video' : 'image',
+                videoUrl: (document.getElementById('ad1VideoUrl')?.value || '').trim(),
                 tag: (document.getElementById('ad1Tag')?.value || '').trim(),
                 title: (document.getElementById('ad1Title')?.value || '').trim(),
                 desc: (document.getElementById('ad1Desc')?.value || '').trim(),
