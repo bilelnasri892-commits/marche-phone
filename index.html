@@ -82,6 +82,20 @@
       color: var(--primary);
     }
 
+    .sync-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 3px 8px;
+      border-radius: 999px;
+      background: #ECFDF5;
+      color: #15803D;
+      border: 1px solid #BBF7D0;
+      margin-left: 8px;
+    }
+
     .header-btns {
       display: flex;
       flex-wrap: wrap;
@@ -102,6 +116,7 @@
       justify-content: center;
       gap: 5px;
       transition: all 0.15s ease;
+      text-decoration: none;
     }
 
     .btn:hover {
@@ -230,9 +245,10 @@
     }
 
     .cat-card img {
-      width: 38px;
-      height: 38px;
+      width: 44px;
+      height: 44px;
       object-fit: contain;
+      display: block;
     }
 
     .cat-card span {
@@ -651,6 +667,10 @@
       display: none !important;
     }
   </style>
+
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <div class="welcome-banner">Bienvenue sur Marché Phone (by joy)</div>
@@ -658,7 +678,10 @@
   <header class="site-header">
     <div class="header-inner">
       <div class="header-top">
-        <div class="logo">MARCHÉ PHONE <span>by joy</span></div>
+        <div class="logo">
+          MARCHÉ PHONE <span>by joy</span>
+          <span id="syncStatusPill" class="sync-pill">Firestore Sync</span>
+        </div>
         <div class="header-btns">
           <button type="button" id="openPublishBtn" class="btn btn-primary">+ Publier</button>
           <button type="button" id="openSponsorBtn" class="btn">Sponsoriser / Contact</button>
@@ -764,6 +787,7 @@
     </div>
   </div>
 
+  <!-- Modale Publier (conservée intacte) -->
   <div id="publishModal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
     <div class="modal-card">
       <div class="modal-header">
@@ -847,7 +871,7 @@
         </div>
 
         <div id="publishError" class="err-text"></div>
-        <button type="submit" class="btn btn-primary" style="width: 100%;">Publier l'annonce</button>
+        <button type="submit" id="publishSubmitBtn" class="btn btn-primary" style="width: 100%;">Publier l'annonce</button>
       </form>
     </div>
   </div>
@@ -894,20 +918,28 @@
 
   <script>
     (function () {
+      const FIREBASE_CONFIG = {
+        projectId: 'marche-phone'
+      };
+
       const STORAGE_KEYS = {
         ADS: 'marche_phone_ads_v2',
-        VIPS: 'marche_phone_vips_v2',
         GUIDES: 'marche_phone_guides_v2'
       };
 
+      const COLLECTIONS = {
+        ADS: 'marche_phone_ads',
+        GUIDES: 'marche_phone_guides'
+      };
+
       const CATEGORIES = [
-        { id: 'ALL', label: 'Tout voir', tag: 'ALL', color: '#2563EB', bg: '#EFF6FF' },
-        { id: 'Téléphones & Tablettes', label: 'Téléphones & Tablettes', tag: 'PHONE', color: '#2563EB', bg: '#EFF6FF' },
-        { id: 'PC & Laptops', label: 'PC & Laptops', tag: 'PC', color: '#16A34A', bg: '#F0FDF4' },
-        { id: 'Accessoires', label: 'Accessoires', tag: 'ACC', color: '#CA8A04', bg: '#FEFCE8' },
-        { id: 'Pièces & Pannes', label: 'Pièces & Pannes', tag: 'PARTS', color: '#EA580C', bg: '#FFF7ED' },
-        { id: 'Boutiques & Réparateurs', label: 'Boutiques & Réparateurs', tag: 'SHOP', color: '#4F46E5', bg: '#EEF2FF' },
-        { id: 'Logiciels & Formations', label: 'Logiciels & Formations', tag: 'SOFT', color: '#0891B2', bg: '#ECFEFF' }
+        { id: 'ALL', label: 'Tout voir', color: '#2563EB', bg: '#EFF6FF' },
+        { id: 'Téléphones & Tablettes', label: 'Téléphones & Tablettes', color: '#2563EB', bg: '#EFF6FF' },
+        { id: 'PC & Laptops', label: 'PC & Laptops', color: '#16A34A', bg: '#F0FDF4' },
+        { id: 'Accessoires', label: 'Accessoires', color: '#CA8A04', bg: '#FEFCE8' },
+        { id: 'Pièces & Pannes', label: 'Pièces & Pannes', color: '#EA580C', bg: '#FFF7ED' },
+        { id: 'Boutiques & Réparateurs', label: 'Boutiques & Réparateurs', color: '#4F46E5', bg: '#EEF2FF' },
+        { id: 'Logiciels & Formations', label: 'Logiciels & Formations', color: '#0891B2', bg: '#ECFEFF' }
       ];
 
       const INITIAL_ADS = [
@@ -970,36 +1002,6 @@
           image: '',
           pin: '1234',
           createdAt: Date.now() - 2000000
-        },
-        {
-          id: 'ad-105',
-          title: 'iPad 9e Gén 64Go Wi-Fi',
-          category: 'Téléphones & Tablettes',
-          condition: 'Occasion',
-          price: '54000 DZD',
-          wilaya: 'Sétif',
-          description: 'Écran net, idéal études et multimédia.',
-          phone: '0552334455',
-          facebook: '',
-          isVip: false,
-          image: '',
-          pin: '1234',
-          createdAt: Date.now() - 1500000
-        },
-        {
-          id: 'ad-106',
-          title: 'Atelier Réparation Micro-Soudure',
-          category: 'Boutiques & Réparateurs',
-          condition: 'Neuf',
-          price: 'À négocier',
-          wilaya: 'Tipaza',
-          description: 'Diagnostic carte mère, connecteurs, écrans et sauvegarde données.',
-          phone: '0667445566',
-          facebook: '',
-          isVip: false,
-          image: '',
-          pin: '1234',
-          createdAt: Date.now() - 1000000
         }
       ];
 
@@ -1014,7 +1016,7 @@
           id: 'g-2',
           title: 'Noms essentiels des pièces mobiles',
           category: 'Noms des pièces',
-          summary: 'PMIC, IC charge, baseband, nappe écran, connecteur batterie et capteurs.'
+          summary: 'PMIC, charge IC, baseband, nappe écran, connecteur batterie et capteurs.'
         },
         {
           id: 'g-3',
@@ -1032,8 +1034,13 @@
         visibleCount: 8,
         guideFilter: 'Tout',
         pendingDeleteId: null,
-        draftPhotos: []
+        draftPhotos: [],
+        ads: [],
+        guides: []
       };
+
+      let db = null;
+      let firestoreReady = false;
 
       function escapeHtml(str) {
         return String(str || '')
@@ -1044,13 +1051,57 @@
           .replace(/'/g, '&#39;');
       }
 
-      function makeSvgVisual(label, tag = 'ITEM', bg = '#EFF6FF', fg = '#2563EB') {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" rx="20" fill="${bg}"/><circle cx="120" cy="96" r="42" fill="${fg}" opacity="0.14"/><text x="120" y="103" text-anchor="middle" font-family="sans-serif" font-size="16" font-weight="800" fill="${fg}">${escapeHtml(tag)}</text><text x="120" y="172" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#475569">${escapeHtml(label)}</text></svg>`;
-        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      }
-
       function getCategoryMeta(catName) {
         return CATEGORIES.find((c) => c.id === catName) || CATEGORIES[1];
+      }
+
+      function makeCategoryDrawingSvg(catId) {
+        const meta = getCategoryMeta(catId);
+        const c = meta.color;
+        const bg = meta.bg;
+
+        const artByCat = {
+          'ALL': `
+            <rect x="64" y="64" width="48" height="48" rx="10" fill="${c}" opacity="0.20"/>
+            <rect x="128" y="64" width="48" height="48" rx="10" fill="${c}" opacity="0.40"/>
+            <rect x="64" y="128" width="48" height="48" rx="10" fill="${c}" opacity="0.40"/>
+            <rect x="128" y="128" width="48" height="48" rx="10" fill="${c}"/>
+          `,
+          'Téléphones & Tablettes': `
+            <rect x="84" y="52" width="72" height="136" rx="14" fill="#fff" stroke="${c}" stroke-width="8"/>
+            <line x1="108" y1="68" x2="132" y2="68" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
+            <circle cx="120" cy="170" r="6" fill="${c}"/>
+          `,
+          'PC & Laptops': `
+            <rect x="64" y="68" width="112" height="74" rx="8" fill="#fff" stroke="${c}" stroke-width="7"/>
+            <rect x="46" y="146" width="148" height="14" rx="7" fill="${c}"/>
+          `,
+          'Accessoires': `
+            <path d="M82 128v-14a38 38 0 0 1 76 0v14" fill="none" stroke="${c}" stroke-width="8" stroke-linecap="round"/>
+            <rect x="68" y="122" width="22" height="38" rx="9" fill="${c}"/>
+            <rect x="150" y="122" width="22" height="38" rx="9" fill="${c}"/>
+          `,
+          'Pièces & Pannes': `
+            <rect x="76" y="76" width="88" height="88" rx="12" fill="#fff" stroke="${c}" stroke-width="7"/>
+            <rect x="100" y="100" width="40" height="40" rx="6" fill="${c}" opacity="0.25"/>
+            <path d="M96 58v18M120 58v18M144 58v18M96 164v18M120 164v18M144 164v18M58 96h18M58 120h18M58 144h18M164 96h18M164 120h18M164 144h18" stroke="${c}" stroke-width="6" stroke-linecap="round"/>
+          `,
+          'Boutiques & Réparateurs': `
+            <path d="M60 104l10-34h100l10 34" fill="none" stroke="${c}" stroke-width="7" stroke-linejoin="round"/>
+            <rect x="72" y="104" width="96" height="68" rx="6" fill="#fff" stroke="${c}" stroke-width="7"/>
+            <rect x="104" y="130" width="32" height="42" rx="4" fill="${c}" opacity="0.25"/>
+          `,
+          'Logiciels & Formations': `
+            <rect x="62" y="64" width="116" height="112" rx="12" fill="#fff" stroke="${c}" stroke-width="7"/>
+            <line x1="62" y1="92" x2="178" y2="92" stroke="${c}" stroke-width="6"/>
+            <polyline points="92,122 112,138 92,154" fill="none" stroke="${c}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/>
+            <line x1="124" y1="154" x2="150" y2="154" stroke="${c}" stroke-width="7" stroke-linecap="round"/>
+          `
+        };
+
+        const inner = artByCat[catId] || artByCat['Téléphones & Tablettes'];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" rx="28" fill="${bg}"/>${inner}</svg>`;
+        return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
       }
 
       function isValidImageSrc(src) {
@@ -1094,94 +1145,166 @@
         };
       }
 
-      function ensureSeedData() {
-        try {
-          if (localStorage.getItem(STORAGE_KEYS.ADS) === null) {
-            localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(INITIAL_ADS));
-          }
-          if (localStorage.getItem(STORAGE_KEYS.GUIDES) === null) {
-            localStorage.setItem(STORAGE_KEYS.GUIDES, JSON.stringify(INITIAL_GUIDES));
-          }
-        } catch (err) {
-          console.error('Erreur initialisation stockage:', err);
-        }
-      }
-
-      function getStandardAds() {
-        ensureSeedData();
+      function readLocalAds() {
         try {
           const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADS) || '[]');
-          if (!Array.isArray(raw)) return [];
-          return raw.map(normalizeAd);
-        } catch (err) {
-          console.error('Erreur lecture marche_phone_ads_v2:', err);
+          return Array.isArray(raw) ? raw.map(normalizeAd) : [];
+        } catch (_) {
           return [];
         }
       }
 
-      function saveAdsToStorage(ads) {
+      function writeLocalAds(ads) {
         try {
           localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(ads.map(normalizeAd)));
-          return true;
-        } catch (err) {
-          console.error('Erreur écriture marche_phone_ads_v2:', err);
-          return false;
+        } catch (_) {}
+      }
+
+      function readLocalGuides() {
+        try {
+          const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.GUIDES) || '[]');
+          return Array.isArray(raw) ? raw : [];
+        } catch (_) {
+          return [];
         }
+      }
+
+      function setSyncStatus(ok, label) {
+        const pill = document.getElementById('syncStatusPill');
+        if (!pill) return;
+        pill.textContent = label || (ok ? 'Firestore Live' : 'Local');
+        pill.style.background = ok ? '#ECFDF5' : '#FEF3C7';
+        pill.style.color = ok ? '#15803D' : '#92400E';
+        pill.style.borderColor = ok ? '#BBF7D0' : '#FDE68A';
+      }
+
+      function initFirebase() {
+        try {
+          if (typeof firebase === 'undefined' || !FIREBASE_CONFIG.projectId) {
+            state.ads = readLocalAds().length ? readLocalAds() : INITIAL_ADS;
+            state.guides = readLocalGuides().length ? readLocalGuides() : INITIAL_GUIDES;
+            setSyncStatus(false, 'Local');
+            return;
+          }
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
+          }
+          db = firebase.firestore();
+          firestoreReady = true;
+
+          db.collection(COLLECTIONS.ADS).limit(1).get().then((snap) => {
+            if (snap.empty) {
+              INITIAL_ADS.forEach((ad) => {
+                db.collection(COLLECTIONS.ADS).doc(ad.id).set(ad).catch(() => {});
+              });
+            }
+          }).catch(() => {});
+
+          db.collection(COLLECTIONS.GUIDES).limit(1).get().then((snap) => {
+            if (snap.empty) {
+              INITIAL_GUIDES.forEach((g) => {
+                db.collection(COLLECTIONS.GUIDES).doc(g.id).set(g).catch(() => {});
+              });
+            }
+          }).catch(() => {});
+
+          db.collection(COLLECTIONS.ADS).onSnapshot(
+            (snapshot) => {
+              const list = [];
+              snapshot.forEach((doc) => {
+                list.push(normalizeAd({ id: doc.id, ...doc.data() }));
+              });
+              state.ads = list.length ? list : (readLocalAds().length ? readLocalAds() : INITIAL_ADS);
+              writeLocalAds(state.ads);
+              setSyncStatus(true, 'Firestore Live');
+              renderAllAdsSection();
+            },
+            (err) => {
+              console.warn('Firestore snapshot fallback:', err);
+              state.ads = readLocalAds().length ? readLocalAds() : INITIAL_ADS;
+              setSyncStatus(false, 'Local');
+              renderAllAdsSection();
+            }
+          );
+
+          db.collection(COLLECTIONS.GUIDES).onSnapshot(
+            (snapshot) => {
+              const gList = [];
+              snapshot.forEach((doc) => {
+                gList.push({ id: doc.id, ...doc.data() });
+              });
+              state.guides = gList.length ? gList : (readLocalGuides().length ? readLocalGuides() : INITIAL_GUIDES);
+              renderGuide();
+            },
+            () => {
+              state.guides = readLocalGuides().length ? readLocalGuides() : INITIAL_GUIDES;
+              renderGuide();
+            }
+          );
+        } catch (err) {
+          console.error('Erreur init Firebase:', err);
+          state.ads = readLocalAds().length ? readLocalAds() : INITIAL_ADS;
+          state.guides = readLocalGuides().length ? readLocalGuides() : INITIAL_GUIDES;
+          setSyncStatus(false, 'Local');
+        }
+      }
+
+      function getStandardAds() {
+        return Array.isArray(state.ads) ? state.ads.map(normalizeAd) : [];
       }
 
       function getSponsorAds() {
         const all = getStandardAds();
-        let vipIds = [];
-        try {
-          const parsedVips = JSON.parse(localStorage.getItem(STORAGE_KEYS.VIPS) || '[]');
-          if (Array.isArray(parsedVips)) vipIds = parsedVips;
-        } catch (_) {}
-
-        const vips = all.filter((ad) => ad.isVip || vipIds.includes(ad.id));
+        const vips = all
+          .filter((ad) => Boolean(ad.isVip))
+          .sort((a, b) => (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0));
         if (vips.length > 0) return vips;
         return all.slice(0, 2);
       }
 
-      function addStandardAd(adInput) {
-        const ads = getStandardAds();
+      async function addStandardAd(adInput) {
         const created = normalizeAd({
           ...adInput,
           id: 'ad-' + Date.now(),
           createdAt: Date.now()
         });
-        ads.unshift(created);
-        saveAdsToStorage(ads);
+
+        const nextLocal = [created, ...getStandardAds()];
+        state.ads = nextLocal;
+        writeLocalAds(nextLocal);
+
+        if (firestoreReady && db) {
+          await db.collection(COLLECTIONS.ADS).doc(created.id).set(created);
+        }
         return created;
       }
 
-      function deleteStandardAdWithPin(adId, pin) {
+      async function deleteStandardAdWithPin(adId, pin) {
         const ads = getStandardAds();
         const target = ads.find((a) => a.id === adId);
         if (!target) return { ok: false, message: 'Annonce introuvable.' };
         if (String(pin || '').trim() !== String(target.pin || '1234').trim()) {
           return { ok: false, message: 'Code PIN incorrect.' };
         }
+
         const nextAds = ads.filter((a) => a.id !== adId);
-        saveAdsToStorage(nextAds);
+        state.ads = nextAds;
+        writeLocalAds(nextAds);
+
+        if (firestoreReady && db) {
+          await db.collection(COLLECTIONS.ADS).doc(adId).delete();
+        }
         return { ok: true, message: 'Annonce supprimée.' };
       }
 
       function getGuideItems() {
-        ensureSeedData();
-        try {
-          const raw = JSON.parse(localStorage.getItem(STORAGE_KEYS.GUIDES) || '[]');
-          return Array.isArray(raw) ? raw : [];
-        } catch (err) {
-          console.error('Erreur lecture marche_phone_guides_v2:', err);
-          return [];
-        }
+        return Array.isArray(state.guides) ? state.guides : INITIAL_GUIDES;
       }
 
       function getAdImageSrc(ad) {
         if (ad && ad.image && isValidImageSrc(ad.image)) return ad.image;
         if (ad && Array.isArray(ad.images) && ad.images[0] && isValidImageSrc(ad.images[0])) return ad.images[0];
-        const meta = getCategoryMeta(ad && ad.category);
-        return makeSvgVisual(meta.label, meta.tag, meta.bg, meta.color);
+        return makeCategoryDrawingSvg(ad && ad.category);
       }
 
       function getConditionClass(cond) {
@@ -1194,7 +1317,7 @@
         const strip = document.getElementById('categoryStrip');
         strip.innerHTML = CATEGORIES.map((cat) => {
           const active = state.category === cat.id ? 'active' : '';
-          const iconSrc = makeSvgVisual(cat.label, cat.tag, cat.bg, cat.color);
+          const iconSrc = makeCategoryDrawingSvg(cat.id);
           return `
             <button type="button" class="cat-card ${active}" data-cat="${escapeHtml(cat.id)}">
               <img src="${escapeHtml(iconSrc)}" alt="${escapeHtml(cat.label)}" />
@@ -1211,7 +1334,7 @@
       function renderVipCardHtml(ad, labelText) {
         if (!ad) return '';
         const imgSrc = getAdImageSrc(ad);
-        const fallbackSrc = makeSvgVisual(ad.category, 'VIP', '#FFFBEB', '#B45309');
+        const fallbackSrc = makeCategoryDrawingSvg(ad.category);
         const cleanPhone = (ad.phone || '').replace(/[^0-9+]/g, '');
         const waHref = cleanPhone ? `https://wa.me/${cleanPhone.replace(/^\+/, '')}` : 'https://wa.me/213550000000';
 
@@ -1242,8 +1365,7 @@
 
       function renderAdCardHtml(ad) {
         const imgSrc = getAdImageSrc(ad);
-        const meta = getCategoryMeta(ad.category);
-        const fallbackSrc = makeSvgVisual(meta.label, meta.tag, meta.bg, meta.color);
+        const fallbackSrc = makeCategoryDrawingSvg(ad.category);
         const condCls = getConditionClass(ad.condition);
 
         return `
@@ -1344,7 +1466,7 @@
         if (!ad) return;
 
         const gallery = ad.images && ad.images.length > 0 ? ad.images : [getAdImageSrc(ad)];
-        const fallback = getAdImageSrc({ category: ad.category, image: '' });
+        const fallback = makeCategoryDrawingSvg(ad.category);
 
         document.getElementById('detailTitle').textContent = ad.title;
         document.getElementById('detailBody').innerHTML = `
@@ -1374,20 +1496,44 @@
         openModal('detailModal');
       }
 
-      function readFileAsDataUrl(file) {
+      function compressPhotoFile(file, maxSide = 680, quality = 0.72) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
-          reader.onload = () => resolve(reader.result);
           reader.onerror = reject;
+          reader.onload = () => {
+            const img = new Image();
+            img.onerror = reject;
+            img.onload = () => {
+              let { width, height } = img;
+              if (width > maxSide || height > maxSide) {
+                if (width >= height) {
+                  height = Math.round((height * maxSide) / width);
+                  width = maxSide;
+                } else {
+                  width = Math.round((width * maxSide) / height);
+                  height = maxSide;
+                }
+              }
+              const canvas = document.createElement('canvas');
+              canvas.width = width;
+              canvas.height = height;
+              const ctx = canvas.getContext('2d');
+              ctx.drawImage(img, 0, 0, width, height);
+              resolve(canvas.toDataURL('image/jpeg', quality));
+            };
+            img.src = reader.result;
+          };
           reader.readAsDataURL(file);
         });
       }
 
       document.addEventListener('DOMContentLoaded', () => {
         try {
-          ensureSeedData();
+          state.ads = readLocalAds().length ? readLocalAds() : INITIAL_ADS;
+          state.guides = readLocalGuides().length ? readLocalGuides() : INITIAL_GUIDES;
           renderAllAdsSection();
           renderGuide();
+          initFirebase();
 
           document.getElementById('tabAdsBtn').addEventListener('click', () => {
             document.getElementById('tabAdsBtn').classList.add('active');
@@ -1472,10 +1618,10 @@
           document.getElementById('adsGridPart2').addEventListener('click', handleGridClick);
           document.getElementById('detailBody').addEventListener('click', handleGridClick);
 
-          document.getElementById('pinDeleteForm').addEventListener('submit', (e) => {
+          document.getElementById('pinDeleteForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const pinVal = document.getElementById('deletePinInput').value;
-            const res = deleteStandardAdWithPin(state.pendingDeleteId, pinVal);
+            const res = await deleteStandardAdWithPin(state.pendingDeleteId, pinVal);
             if (!res.ok) {
               document.getElementById('deletePinError').textContent = res.message;
               return;
@@ -1510,7 +1656,7 @@
             const urls = [];
             for (const f of selected) {
               try {
-                const dataUrl = await readFileAsDataUrl(f);
+                const dataUrl = await compressPhotoFile(f, 680, 0.72);
                 if (isValidImageSrc(dataUrl)) urls.push(dataUrl);
               } catch (_) {}
             }
@@ -1518,9 +1664,10 @@
             preview.innerHTML = urls.map((u) => `<img src="${escapeHtml(u)}" alt="Aperçu" />`).join('');
           });
 
-          document.getElementById('publishForm').addEventListener('submit', (e) => {
+          document.getElementById('publishForm').addEventListener('submit', async (e) => {
             e.preventDefault();
             const errEl = document.getElementById('publishError');
+            const submitBtn = document.getElementById('publishSubmitBtn');
             errEl.textContent = '';
 
             const title = document.getElementById('pubTitle').value.trim();
@@ -1542,27 +1689,35 @@
               return;
             }
 
-            addStandardAd({
-              title,
-              price,
-              wilaya,
-              category,
-              condition,
-              description,
-              phone,
-              facebook,
-              pin,
-              isVip: false,
-              image: state.draftPhotos[0] || '',
-              images: state.draftPhotos
-            });
+            submitBtn.disabled = true;
+            try {
+              await addStandardAd({
+                title,
+                price,
+                wilaya,
+                category,
+                condition,
+                description,
+                phone,
+                facebook,
+                pin,
+                isVip: false,
+                image: state.draftPhotos[0] || '',
+                images: state.draftPhotos
+              });
 
-            e.target.reset();
-            state.draftPhotos = [];
-            document.getElementById('pubPhotoPreview').innerHTML = '';
-            document.getElementById('pubPhotoNote').textContent = '';
-            closeModal('publishModal');
-            renderAllAdsSection();
+              e.target.reset();
+              state.draftPhotos = [];
+              document.getElementById('pubPhotoPreview').innerHTML = '';
+              document.getElementById('pubPhotoNote').textContent = '';
+              closeModal('publishModal');
+              renderAllAdsSection();
+            } catch (err) {
+              console.error('Erreur publication:', err);
+              errEl.textContent = 'Erreur lors de la publication. Vérifiez la taille des photos ou Firestore.';
+            } finally {
+              submitBtn.disabled = false;
+            }
           });
 
           document.querySelectorAll('[data-close]').forEach((btn) => {
