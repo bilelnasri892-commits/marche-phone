@@ -325,8 +325,8 @@
     }
 
     .image-preview-box img {
-      width: 72px;
-      height: 72px;
+      width: 64px;
+      height: 64px;
       object-fit: cover;
       border-radius: 8px;
       border: 1px solid var(--border);
@@ -491,6 +491,10 @@
       display: none !important;
     }
   </style>
+
+  <!-- Firebase SDK (Compat) -->
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
 </head>
 <body>
   <header class="topbar">
@@ -499,13 +503,12 @@
         <span class="brand-badge">ADMIN</span>
         <div>
           <div class="brand-title">MARCHÉ PHONE by joy</div>
-          <div class="brand-sub">Tableau de bord séparé — Synchronisé avec le site public</div>
+          <div class="brand-sub">Tableau de bord séparé — Synchronisé via Firestore</div>
         </div>
       </div>
 
       <div class="topbar-actions">
         <a href="index.html" class="btn btn-sm">Voir site public (index.html)</a>
-        <button type="button" id="resetDataBtn" class="btn btn-danger btn-sm hidden">Réinitialiser données</button>
         <button type="button" id="logoutBtn" class="btn btn-sm hidden">Déconnexion</button>
       </div>
     </div>
@@ -513,7 +516,7 @@
 
   <section id="loginSection" class="lock-card">
     <h1>Accès Administrateur</h1>
-    <p>Entrez le code PIN de démonstration (<strong>1234</strong>) pour gérer les annonces et le Guide.</p>
+    <p>Entrez le code PIN (<strong>1234</strong>) pour gérer les annonces et le Guide.</p>
     <form id="loginForm">
       <input
         type="password"
@@ -612,12 +615,12 @@
             </div>
 
             <div class="field full">
-              <label for="adImageFile">Photo du produit (compressée auto en base64)</label>
+              <label for="adImageFile">Photo du produit (compressée auto)</label>
               <input type="file" id="adImageFile" accept="image/*" />
             </div>
 
             <div class="field full">
-              <label for="adImageUrl">Ou lien image direct (optionnel si fichier choisi)</label>
+              <label for="adImageUrl">Ou lien image direct (optionnel)</label>
               <input type="text" id="adImageUrl" placeholder="https://... ou data:image/..." />
             </div>
 
@@ -626,7 +629,7 @@
                 <img id="adImagePreview" alt="Aperçu image" />
                 <div class="image-preview-meta">
                   <div id="adImageStatus" style="font-weight: 600; color: var(--text);">Visuel par défaut de la catégorie</div>
-                  <div>Aucune photo sélectionnée : un visuel SVG propre sera utilisé automatiquement.</div>
+                  <div>Visible par tous les visiteurs dès publication.</div>
                 </div>
                 <button type="button" id="clearImageBtn" class="btn btn-sm hidden">Effacer photo</button>
               </div>
@@ -634,7 +637,7 @@
 
             <div class="field full">
               <label for="adDescription">Description *</label>
-              <textarea id="adDescription" placeholder="Détails sur l'état, batterie, accessoires inclus, garantie..." required></textarea>
+              <textarea id="adDescription" placeholder="Détails sur l'état, batterie, accessoires inclus..." required></textarea>
             </div>
 
             <div class="field full">
@@ -646,8 +649,8 @@
 
             <div class="field full">
               <div id="adFormError" class="error-msg"></div>
-              <button type="submit" class="btn btn-primary" style="width: 100%; justify-content: center;">
-                Enregistrer et publier sur le site
+              <button type="submit" id="saveAdSubmitBtn" class="btn btn-primary" style="width: 100%; justify-content: center;">
+                Enregistrer et publier pour tous
               </button>
             </div>
           </form>
@@ -675,7 +678,7 @@
 
             <div class="field full">
               <label for="guideSummary">Résumé / Points clés *</label>
-              <textarea id="guideSummary" placeholder="Ex: Vérifier VBUS 5V, chute de tension sur connecteur USB-C et consommation avant mise sous tension." required></textarea>
+              <textarea id="guideSummary" placeholder="Points clés et repères techniques..." required></textarea>
             </div>
 
             <div class="field full">
@@ -712,116 +715,37 @@
 
   <script>
     (function () {
-      const STORAGE_KEYS = {
-        ADS: 'marche_phone_ads_v2',
-        VIPS: 'marche_phone_vips_v2',
-        GUIDES: 'marche_phone_guides_v2',
-        AUTH: 'marche_phone_admin_auth_v2'
+      const FIREBASE_CONFIG = {
+        projectId: 'marche-phone'
       };
+
+      const COLLECTIONS = {
+        ADS: 'marche_phone_ads',
+        GUIDES: 'marche_phone_guides'
+      };
+
+      const STORAGE_AUTH = 'marche_phone_admin_auth_v2';
       const ADMIN_PIN = '1234';
 
-      const DEFAULT_ADS = [
-        {
-          id: 'ad-101',
-          title: 'Samsung Galaxy S23 Ultra 256Go',
-          category: 'Téléphones & Tablettes',
-          condition: 'Occasion',
-          price: '128000 DZD',
-          wilaya: 'Alger',
-          description: 'État impeccable sans rayures, S-Pen fonctionnel, câble d’origine inclus.',
-          phone: '0551234567',
-          facebook: 'facebook.com/marchephone.dz',
-          isVip: true,
-          image: '',
-          createdAt: Date.now() - 3600000 * 5
-        },
-        {
-          id: 'ad-102',
-          title: 'MacBook Air M1 8Go / 256Go',
-          category: 'PC & Laptops',
-          condition: 'Occasion',
-          price: '135000 DZD',
-          wilaya: 'Blida',
-          description: 'Batterie saine, clavier AZERTY propre, idéal bureautique et diagnostic.',
-          phone: '0661987654',
-          facebook: '',
-          isVip: true,
-          image: '',
-          createdAt: Date.now() - 3600000 * 4
-        },
-        {
-          id: 'ad-103',
-          title: 'Chargeur GaN 65W USB-C Rapide',
-          category: 'Accessoires',
-          condition: 'Neuf',
-          price: '3200 DZD',
-          wilaya: 'Oran',
-          description: 'Charge rapide pour smartphones et laptops USB-C avec protection thermique.',
-          phone: '0770112233',
-          facebook: '',
-          isVip: false,
-          image: '',
-          createdAt: Date.now() - 3600000 * 3
-        },
-        {
-          id: 'ad-104',
-          title: 'Carte mère iPhone 12 (Face ID OK)',
-          category: 'Pièces & Pannes',
-          condition: 'En panne / Pour pièces',
-          price: '19500 DZD',
-          wilaya: 'Constantine',
-          description: 'Carte mère testée avec module Face ID appairé, vendue pour pièce ou remise en état.',
-          phone: '0554887766',
-          facebook: '',
-          isVip: false,
-          image: '',
-          createdAt: Date.now() - 3600000 * 2
-        }
-      ];
-
-      const DEFAULT_GUIDES = [
-        {
-          id: 'g-1',
-          title: 'Outils de diagnostic & Boardview',
-          category: 'Logiciels & Outils',
-          summary: 'Vérifier les schémas, lignes d’alimentation et points de test avant toute intervention sur carte mère.'
-        },
-        {
-          id: 'g-2',
-          title: 'Dictionnaire des composants mobiles',
-          category: 'Noms des pièces',
-          summary: 'PMIC, charge IC, baseband, nappe afficheur, connecteur batterie et capteurs de proximité.'
-        },
-        {
-          id: 'g-3',
-          title: 'Contrôle rapide avant achat d’occasion',
-          category: 'Repères & Diagnostic',
-          summary: 'Tester caméras, micros, haut-parleurs, charge, réseau SIM, True Tone / biométrie et état châssis.'
-        }
-      ];
+      const CATEGORY_META = {
+        'Téléphones & Tablettes': ['#EFF6FF', '#2563EB', 'M28 16h16a4 4 0 0 1 4 4v24a4 4 0 0 1-4 4H28a4 4 0 0 1-4-4V20a4 4 0 0 1 4-4z'],
+        'PC & Laptops': ['#F0FDF4', '#16A34A', 'M20 20h32v20H20zm-4 24h40v4H16z'],
+        'Accessoires': ['#FEFCE8', '#CA8A04', 'M22 36v-4a14 14 0 0 1 28 0v4M18 34h6v12h-6zm28 0h6v12h-6z'],
+        'Pièces & Pannes': ['#FFF7ED', '#EA580C', 'M22 22h28v28H22zm8 8h12v12H30z'],
+        'Boutiques & Réparateurs': ['#EEF2FF', '#4F46E5', 'M18 30l4-10h28l4 10M22 30h28v20H22z'],
+        'Logiciels & Formations': ['#ECFEFF', '#0891B2', 'M20 20h32v32H20zm8 12l8 6-8 6']
+      };
 
       let currentImageBase64 = '';
+      let adsCache = [];
+      let guidesCache = [];
+      let db = null;
+      let firestoreReady = false;
 
-      function makeCategorySvg(category) {
-        const palettes = {
-          'Téléphones & Tablettes': ['#EFF6FF', '#2563EB', 'PHONE'],
-          'PC & Laptops': ['#F0FDF4', '#16A34A', 'LAPTOP'],
-          'Accessoires': ['#FEFCE8', '#CA8A04', 'ACCESS'],
-          'Pièces & Pannes': ['#FFF7ED', '#EA580C', 'PARTS'],
-          'Boutiques & Réparateurs': ['#EEF2FF', '#4F46E5', 'SHOP'],
-          'Logiciels & Formations': ['#ECFEFF', '#0891B2', 'GUIDE']
-        };
-        const [bg, fg, tag] = palettes[category] || ['#F1F5F9', '#2563EB', 'ITEM'];
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="240" height="240" viewBox="0 0 240 240"><rect width="240" height="240" rx="20" fill="${bg}"/><circle cx="120" cy="102" r="44" fill="${fg}" opacity="0.14"/><text x="120" y="110" text-anchor="middle" font-family="sans-serif" font-size="18" font-weight="700" fill="${fg}">${tag}</text><text x="120" y="176" text-anchor="middle" font-family="sans-serif" font-size="12" fill="#475569">${escapeXml(category)}</text></svg>`;
+      function makeCategoryDrawingSvg(category) {
+        const [bg, fg, pathD] = CATEGORY_META[category] || ['#EFF6FF', '#2563EB', 'M24 24h24v24H24z'];
+        const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="140" height="140" viewBox="0 0 72 72"><rect width="72" height="72" rx="14" fill="${bg}"/><path d="${pathD}" fill="none" stroke="${fg}" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
         return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
-      }
-
-      function escapeXml(str) {
-        return String(str || '')
-          .replace(/&/g, '&amp;')
-          .replace(/</g, '&lt;')
-          .replace(/>/g, '&gt;')
-          .replace(/"/g, '&quot;');
       }
 
       function escapeHtml(str) {
@@ -867,75 +791,39 @@
           facebook,
           isVip: Boolean(obj.isVip),
           image: img,
+          pin: String(obj.pin || '1234').trim(),
           createdAt: Number(obj.createdAt) || Date.now()
         };
       }
 
-      function ensureStorageInitialized() {
+      function initFirebaseAdmin() {
         try {
-          if (localStorage.getItem(STORAGE_KEYS.ADS) === null) {
-            localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(DEFAULT_ADS));
+          if (typeof firebase === 'undefined' || !FIREBASE_CONFIG.projectId) return;
+          if (!firebase.apps.length) {
+            firebase.initializeApp(FIREBASE_CONFIG);
           }
-          if (localStorage.getItem(STORAGE_KEYS.GUIDES) === null) {
-            localStorage.setItem(STORAGE_KEYS.GUIDES, JSON.stringify(DEFAULT_GUIDES));
-          }
-          if (localStorage.getItem(STORAGE_KEYS.VIPS) === null) {
-            const vipIds = DEFAULT_ADS.filter((a) => a.isVip).map((a) => a.id);
-            localStorage.setItem(STORAGE_KEYS.VIPS, JSON.stringify(vipIds));
-          }
+          db = firebase.firestore();
+          firestoreReady = true;
+
+          db.collection(COLLECTIONS.ADS).onSnapshot((snap) => {
+            const list = [];
+            snap.forEach((doc) => list.push(normalizeAd({ id: doc.id, ...doc.data() })));
+            adsCache = list.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+            renderAll();
+          });
+
+          db.collection(COLLECTIONS.GUIDES).onSnapshot((snap) => {
+            const list = [];
+            snap.forEach((doc) => list.push({ id: doc.id, ...doc.data() }));
+            guidesCache = list;
+            renderAll();
+          });
         } catch (err) {
-          console.error('Erreur initialisation localStorage:', err);
+          console.error('Erreur Firebase Admin:', err);
         }
       }
 
-      function getAds() {
-        ensureStorageInitialized();
-        try {
-          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.ADS) || '[]');
-          if (!Array.isArray(parsed)) return [];
-          return parsed.map(normalizeAd);
-        } catch (err) {
-          console.error('Erreur lecture marche_phone_ads_v2:', err);
-          return [];
-        }
-      }
-
-      function saveAds(ads) {
-        const normalized = ads.map(normalizeAd);
-        try {
-          localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(normalized));
-          const vipIds = normalized.filter((a) => a.isVip).map((a) => a.id);
-          localStorage.setItem(STORAGE_KEYS.VIPS, JSON.stringify(vipIds));
-          return true;
-        } catch (err) {
-          console.error('Erreur sauvegarde marche_phone_ads_v2:', err);
-          showToast('Espace stockage plein : essayez une image plus légère');
-          return false;
-        }
-      }
-
-      function getGuides() {
-        ensureStorageInitialized();
-        try {
-          const parsed = JSON.parse(localStorage.getItem(STORAGE_KEYS.GUIDES) || '[]');
-          return Array.isArray(parsed) ? parsed : [];
-        } catch (err) {
-          console.error('Erreur lecture marche_phone_guides_v2:', err);
-          return [];
-        }
-      }
-
-      function saveGuides(guides) {
-        try {
-          localStorage.setItem(STORAGE_KEYS.GUIDES, JSON.stringify(guides));
-          return true;
-        } catch (err) {
-          console.error('Erreur sauvegarde guides:', err);
-          return false;
-        }
-      }
-
-      function compressImageFile(file, maxWidth = 640, quality = 0.72) {
+      function compressImageFile(file, maxSide = 680, quality = 0.72) {
         return new Promise((resolve, reject) => {
           const reader = new FileReader();
           reader.onerror = () => reject(new Error('Lecture fichier impossible'));
@@ -944,17 +832,21 @@
             img.onerror = () => reject(new Error('Image invalide'));
             img.onload = () => {
               let { width, height } = img;
-              if (width > maxWidth) {
-                height = Math.round((height * maxWidth) / width);
-                width = maxWidth;
+              if (width > maxSide || height > maxSide) {
+                if (width >= height) {
+                  height = Math.round((height * maxSide) / width);
+                  width = maxSide;
+                } else {
+                  width = Math.round((width * maxSide) / height);
+                  height = maxSide;
+                }
               }
               const canvas = document.createElement('canvas');
               canvas.width = width;
               canvas.height = height;
               const ctx = canvas.getContext('2d');
               ctx.drawImage(img, 0, 0, width, height);
-              const dataUrl = canvas.toDataURL('image/jpeg', quality);
-              resolve(dataUrl);
+              resolve(canvas.toDataURL('image/jpeg', quality));
             };
             img.src = reader.result;
           };
@@ -969,14 +861,14 @@
         const category = document.getElementById('adCategory').value;
         const urlVal = document.getElementById('adImageUrl').value.trim();
 
-        const src = currentImageBase64 || urlVal || makeCategorySvg(category);
+        const src = currentImageBase64 || urlVal || makeCategoryDrawingSvg(category);
         imgEl.src = src;
         imgEl.onerror = () => {
-          imgEl.src = makeCategorySvg(category);
+          imgEl.src = makeCategoryDrawingSvg(category);
         };
 
         if (currentImageBase64) {
-          statusEl.textContent = 'Photo prête (compressée base64)';
+          statusEl.textContent = 'Photo prête (compressée)';
           clearBtn.classList.remove('hidden');
         } else if (urlVal) {
           statusEl.textContent = 'Lien photo renseigné';
@@ -988,8 +880,8 @@
       }
 
       function renderAll() {
-        const ads = getAds();
-        const guides = getGuides();
+        const ads = adsCache;
+        const guides = guidesCache;
         const vipCount = ads.filter((a) => a.isVip).length;
 
         document.getElementById('statTotalAds').textContent = String(ads.length);
@@ -1013,11 +905,11 @@
           listEl.innerHTML = '<div style="color: var(--muted); font-size: 13px; padding: 14px; text-align: center;">Aucune annonce trouvée.</div>';
         } else {
           listEl.innerHTML = filtered.map((ad) => {
-            const thumbSrc = ad.image || makeCategorySvg(ad.category);
+            const thumbSrc = ad.image || makeCategoryDrawingSvg(ad.category);
             return `
               <div class="ad-row ${ad.isVip ? 'is-vip' : ''}">
                 <div class="ad-row-left">
-                  <img class="ad-thumb" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(ad.title)}" onerror="this.onerror=null;this.src='${escapeHtml(makeCategorySvg(ad.category))}';" />
+                  <img class="ad-thumb" src="${escapeHtml(thumbSrc)}" alt="${escapeHtml(ad.title)}" onerror="this.onerror=null;this.src='${escapeHtml(makeCategoryDrawingSvg(ad.category))}';" />
                   <div class="ad-info">
                     <div class="ad-title">${escapeHtml(ad.title)}</div>
                     <div class="ad-meta">
@@ -1066,29 +958,26 @@
         const loginSection = document.getElementById('loginSection');
         const dashboardSection = document.getElementById('dashboardSection');
         const logoutBtn = document.getElementById('logoutBtn');
-        const resetBtn = document.getElementById('resetDataBtn');
 
         if (isAuth) {
-          sessionStorage.setItem(STORAGE_KEYS.AUTH, '1');
+          sessionStorage.setItem(STORAGE_AUTH, '1');
           loginSection.classList.add('hidden');
           dashboardSection.classList.remove('hidden');
           logoutBtn.classList.remove('hidden');
-          resetBtn.classList.remove('hidden');
           renderAll();
         } else {
-          sessionStorage.removeItem(STORAGE_KEYS.AUTH);
+          sessionStorage.removeItem(STORAGE_AUTH);
           loginSection.classList.remove('hidden');
           dashboardSection.classList.add('hidden');
           logoutBtn.classList.add('hidden');
-          resetBtn.classList.add('hidden');
           document.getElementById('pinInput').value = '';
         }
       }
 
       document.addEventListener('DOMContentLoaded', () => {
-        ensureStorageInitialized();
+        initFirebaseAdmin();
 
-        if (sessionStorage.getItem(STORAGE_KEYS.AUTH) === '1') {
+        if (sessionStorage.getItem(STORAGE_AUTH) === '1') {
           setAuthenticated(true);
         } else {
           setAuthenticated(false);
@@ -1112,20 +1001,6 @@
           showToast('Déconnecté');
         });
 
-        document.getElementById('resetDataBtn').addEventListener('click', () => {
-          localStorage.setItem(STORAGE_KEYS.ADS, JSON.stringify(DEFAULT_ADS));
-          localStorage.setItem(STORAGE_KEYS.GUIDES, JSON.stringify(DEFAULT_GUIDES));
-          localStorage.setItem(
-            STORAGE_KEYS.VIPS,
-            JSON.stringify(DEFAULT_ADS.filter((a) => a.isVip).map((a) => a.id))
-          );
-          currentImageBase64 = '';
-          document.getElementById('adImageFile').value = '';
-          document.getElementById('adImageUrl').value = '';
-          renderAll();
-          showToast('Données par défaut restaurées');
-        });
-
         document.getElementById('adCategory').addEventListener('change', updateImagePreview);
         document.getElementById('adImageUrl').addEventListener('input', updateImagePreview);
 
@@ -1139,7 +1014,7 @@
             return;
           }
           try {
-            currentImageBase64 = await compressImageFile(file, 640, 0.72);
+            currentImageBase64 = await compressImageFile(file, 680, 0.72);
             updateImagePreview();
           } catch (err) {
             currentImageBase64 = '';
@@ -1155,9 +1030,10 @@
           updateImagePreview();
         });
 
-        document.getElementById('addAdForm').addEventListener('submit', (e) => {
+        document.getElementById('addAdForm').addEventListener('submit', async (e) => {
           e.preventDefault();
           const errEl = document.getElementById('adFormError');
+          const btn = document.getElementById('saveAdSubmitBtn');
           errEl.textContent = '';
 
           const title = document.getElementById('adTitle').value.trim();
@@ -1176,84 +1052,83 @@
             return;
           }
 
-          const finalImage = currentImageBase64 || urlImage || '';
-          const newAd = normalizeAd({
-            id: 'ad-' + Date.now(),
-            title,
-            category,
-            condition,
-            price,
-            wilaya,
-            description,
-            phone,
-            facebook,
-            isVip,
-            image: finalImage,
-            createdAt: Date.now()
-          });
+          if (!firestoreReady || !db) {
+            errEl.textContent = 'Firestore non connecté : vérifiez la configuration Firebase.';
+            return;
+          }
 
-          const ads = getAds();
-          ads.unshift(newAd);
-          if (saveAds(ads)) {
+          btn.disabled = true;
+          try {
+            const newAd = normalizeAd({
+              id: 'ad-' + Date.now(),
+              title,
+              category,
+              condition,
+              price,
+              wilaya,
+              description,
+              phone,
+              facebook,
+              isVip,
+              image: currentImageBase64 || urlImage || '',
+              createdAt: Date.now()
+            });
+
+            await db.collection(COLLECTIONS.ADS).doc(newAd.id).set(newAd);
             e.target.reset();
             currentImageBase64 = '';
-            renderAll();
-            showToast('Annonce publiée dans marche_phone_ads_v2');
+            updateImagePreview();
+            showToast('Annonce publiée pour tous les visiteurs');
+          } catch (err) {
+            console.error('Erreur ajout annonce Firestore:', err);
+            errEl.textContent = 'Erreur lors de la publication sur Firestore.';
+          } finally {
+            btn.disabled = false;
           }
         });
 
-        document.getElementById('adminAdsList').addEventListener('click', (e) => {
+        document.getElementById('adminAdsList').addEventListener('click', async (e) => {
           const btn = e.target.closest('button[data-action]');
-          if (!btn) return;
+          if (!btn || !firestoreReady || !db) return;
           const action = btn.getAttribute('data-action');
           const id = btn.getAttribute('data-id');
-          let ads = getAds();
+          const target = adsCache.find((a) => a.id === id);
+          if (!target) return;
 
-          if (action === 'toggle-vip') {
-            ads = ads.map((a) => (a.id === id ? { ...a, isVip: !a.isVip } : a));
-            if (saveAds(ads)) {
-              renderAll();
+          try {
+            if (action === 'toggle-vip') {
+              await db.collection(COLLECTIONS.ADS).doc(id).update({ isVip: !target.isVip });
               showToast('Statut VIP mis à jour');
-            }
-          } else if (action === 'delete-ad') {
-            ads = ads.filter((a) => a.id !== id);
-            if (saveAds(ads)) {
-              renderAll();
+            } else if (action === 'delete-ad') {
+              await db.collection(COLLECTIONS.ADS).doc(id).delete();
               showToast('Annonce supprimée');
             }
+          } catch (err) {
+            console.error('Erreur action annonce:', err);
+            showToast('Erreur de mise à jour Firestore');
           }
         });
 
-        document.getElementById('addGuideForm').addEventListener('submit', (e) => {
+        document.getElementById('addGuideForm').addEventListener('submit', async (e) => {
           e.preventDefault();
+          if (!firestoreReady || !db) return;
           const title = document.getElementById('guideTitle').value.trim();
           const category = document.getElementById('guideCategory').value;
           const summary = document.getElementById('guideSummary').value.trim();
           if (!title || !summary) return;
 
-          const guides = getGuides();
-          guides.unshift({
-            id: 'g-' + Date.now(),
-            title,
-            category,
-            summary
-          });
-          if (saveGuides(guides)) {
-            e.target.reset();
-            renderAll();
-            showToast('Fiche ajoutée au Guide');
-          }
+          const id = 'g-' + Date.now();
+          await db.collection(COLLECTIONS.GUIDES).doc(id).set({ id, title, category, summary });
+          e.target.reset();
+          showToast('Fiche ajoutée au Guide');
         });
 
-        document.getElementById('adminGuideList').addEventListener('click', (e) => {
+        document.getElementById('adminGuideList').addEventListener('click', async (e) => {
           const btn = e.target.closest('button[data-action="delete-guide"]');
-          if (!btn) return;
+          if (!btn || !firestoreReady || !db) return;
           const id = btn.getAttribute('data-id');
-          const guides = getGuides().filter((g) => g.id !== id);
-          if (saveGuides(guides)) {
-            renderAll();
-            showToast('Fiche supprimée');
-          }
+          await db.collection(COLLECTIONS.GUIDES).doc(id).delete();
+          showToast('Fiche supprimée');
         });
 
         document.getElementById('adminSearchInput').addEventListener('input', renderAll);
