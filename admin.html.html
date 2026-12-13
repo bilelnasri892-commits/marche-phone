@@ -1,0 +1,1799 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MARCHÉ PHONE by joy — Espace Admin</title>
+  <style>
+    /* ==========================================================================
+       1. VARIABLES & THÈME CLAIR TECH
+       ========================================================================== */
+    :root {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --border-card: #E2E8F0;
+      --border-input: #CBD5E1;
+      --text-main: #0F172A;
+      --text-muted: #475569;
+      --text-light: #64748B;
+
+      --primary: #2563EB;
+      --primary-hover: #1D4ED8;
+      --primary-soft: #EFF6FF;
+
+      --vip-bg: #FFFBEB;
+      --vip-border: #F59E0B;
+      --vip-text: #B45309;
+
+      --neuf-color: #16A34A;
+      --neuf-bg: #DCFCE7;
+      --occasion-color: #0284C7;
+      --occasion-bg: #E0F2FE;
+      --panne-color: #EA580C;
+      --panne-bg: #FFEDD5;
+
+      --danger: #DC2626;
+      --danger-hover: #B91C1C;
+      --danger-bg: #FEF2F2;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      background-color: var(--bg-page);
+      color: var(--text-main);
+      line-height: 1.45;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: inherit;
+      color: inherit;
+    }
+
+    button {
+      cursor: pointer;
+      border: none;
+      background: none;
+    }
+
+    .container {
+      width: 100%;
+      max-width: 1180px;
+      margin: 0 auto;
+      padding: 0 12px;
+    }
+
+    @media (min-width: 768px) {
+      .container {
+        padding: 0 20px;
+      }
+    }
+
+    /* ==========================================================================
+       2. EN-TÊTE ADMIN
+       ========================================================================== */
+    .admin-header {
+      background-color: var(--bg-card);
+      border-bottom: 1px solid var(--border-card);
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      box-shadow: 0 1px 3px rgba(15, 23, 42, 0.05);
+    }
+
+    .header-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 0;
+      flex-wrap: wrap;
+    }
+
+    .brand-wrap {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .brand-icon {
+      width: 38px;
+      height: 38px;
+      border-radius: 9px;
+      background-color: var(--primary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .brand-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.15;
+    }
+
+    .brand-sub {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+
+    .status-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background-color: var(--neuf-bg);
+      color: var(--neuf-color);
+    }
+
+    .status-pill.locked {
+      background-color: #F1F5F9;
+      color: var(--text-muted);
+    }
+
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    /* ==========================================================================
+       3. BOUTONS & FORMULAIRES
+       ========================================================================== */
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 13px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      min-height: 36px;
+      transition: background-color 0.15s, border-color 0.15s, opacity 0.15s;
+    }
+
+    .btn-sm {
+      padding: 5px 9px;
+      font-size: 12px;
+      min-height: 30px;
+      border-radius: 6px;
+    }
+
+    .btn-primary {
+      background-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary:hover {
+      background-color: var(--primary-hover);
+    }
+
+    .btn-secondary {
+      background-color: var(--bg-card);
+      color: var(--text-main);
+      border: 1px solid var(--border-input);
+    }
+
+    .btn-secondary:hover {
+      border-color: var(--primary);
+      color: var(--primary);
+    }
+
+    .btn-vip {
+      background-color: var(--vip-bg);
+      color: var(--vip-text);
+      border: 1px solid var(--vip-border);
+    }
+
+    .btn-vip:hover {
+      background-color: #FEF3C7;
+    }
+
+    .btn-vip.active-vip {
+      background-color: var(--vip-border);
+      color: #FFFFFF;
+      border-color: var(--vip-border);
+    }
+
+    .btn-danger {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #FECACA;
+    }
+
+    .btn-danger:hover {
+      background-color: var(--danger);
+      color: #FFFFFF;
+      border-color: var(--danger);
+    }
+
+    .btn-danger-solid {
+      background-color: var(--danger);
+      color: #FFFFFF;
+    }
+
+    .btn-danger-solid:hover {
+      background-color: var(--danger-hover);
+    }
+
+    .card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 16px;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+
+    .card-title {
+      font-size: 16px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .form-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 12px;
+    }
+
+    @media (min-width: 640px) {
+      .form-grid-2 {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .form-grid-3 {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .form-group {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+
+    .form-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-main);
+    }
+
+    .form-control {
+      width: 100%;
+      padding: 9px 11px;
+      border: 1px solid var(--border-input);
+      border-radius: 8px;
+      background-color: #FFFFFF;
+      font-size: 13px;
+    }
+
+    .form-control:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
+    }
+
+    .form-hint {
+      font-size: 11px;
+      color: var(--text-light);
+    }
+
+    .alert-box {
+      padding: 10px 12px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      margin-bottom: 12px;
+    }
+
+    .alert-error {
+      background-color: var(--danger-bg);
+      color: var(--danger);
+      border: 1px solid #FECACA;
+    }
+
+    .alert-success {
+      background-color: var(--neuf-bg);
+      color: var(--neuf-color);
+      border: 1px solid #BBF7D0;
+    }
+
+    /* ==========================================================================
+       4. ÉCRAN DE CONNEXION PIN
+       ========================================================================== */
+    .login-wrapper {
+      flex: 1;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 24px 12px;
+    }
+
+    .login-card {
+      width: 100%;
+      max-width: 400px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 14px;
+      padding: 24px 20px;
+      box-shadow: 0 10px 25px rgba(15, 23, 42, 0.07);
+    }
+
+    /* ==========================================================================
+       5. STATISTIQUES & ONGLETS INTERNES ADMIN
+       ========================================================================== */
+    .admin-main {
+      flex: 1;
+      padding: 16px 0 32px;
+    }
+
+    .stats-grid {
+      display: grid;
+      grid-template-columns: repeat(1, minmax(0, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    @media (min-width: 640px) {
+      .stats-grid {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+      }
+    }
+
+    .stat-card {
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      padding: 14px 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .stat-card.vip-stat {
+      background-color: var(--vip-bg);
+      border-color: var(--vip-border);
+    }
+
+    .stat-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .stat-card.vip-stat .stat-label {
+      color: var(--vip-text);
+    }
+
+    .stat-value {
+      font-size: 26px;
+      font-weight: 800;
+      color: var(--text-main);
+      line-height: 1.1;
+      margin-top: 2px;
+    }
+
+    .stat-card.vip-stat .stat-value {
+      color: var(--vip-text);
+    }
+
+    .admin-tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 16px;
+      flex-wrap: wrap;
+    }
+
+    .admin-tab-btn {
+      padding: 9px 16px;
+      border-radius: 9px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .admin-tab-btn.active {
+      background-color: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .section-stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    /* ==========================================================================
+       6. LISTE DES ANNONCES & GUIDE
+       ========================================================================== */
+    .filter-bar {
+      display: flex;
+      gap: 8px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+
+    .filter-bar .form-control {
+      flex: 1;
+      min-width: 180px;
+    }
+
+    .ads-manage-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ad-manage-item {
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 12px;
+      background-color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .ad-manage-item {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .ad-manage-item.is-vip {
+      background-color: var(--vip-bg);
+      border-color: var(--vip-border);
+    }
+
+    .ad-item-left {
+      display: flex;
+      gap: 10px;
+      align-items: flex-start;
+      min-width: 0;
+      flex: 1;
+    }
+
+    .ad-item-thumb {
+      width: 64px;
+      height: 64px;
+      border-radius: 8px;
+      object-fit: cover;
+      border: 1px solid var(--border-card);
+      flex-shrink: 0;
+      background-color: #F1F5F9;
+    }
+
+    .ad-item-title {
+      font-size: 14px;
+      font-weight: 800;
+      color: var(--text-main);
+      margin-bottom: 3px;
+    }
+
+    .ad-item-meta {
+      font-size: 12px;
+      color: var(--text-muted);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+
+    .badge {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 800;
+      padding: 2px 7px;
+      border-radius: 5px;
+    }
+
+    .badge-vip {
+      background-color: var(--vip-border);
+      color: #FFFFFF;
+    }
+
+    .badge-std {
+      background-color: #E2E8F0;
+      color: var(--text-muted);
+    }
+
+    .badge-neuf {
+      background-color: var(--neuf-bg);
+      color: var(--neuf-color);
+    }
+
+    .badge-occasion {
+      background-color: var(--occasion-bg);
+      color: var(--occasion-color);
+    }
+
+    .badge-panne {
+      background-color: var(--panne-bg);
+      color: var(--panne-color);
+    }
+
+    .ad-item-actions {
+      display: flex;
+      gap: 6px;
+      flex-wrap: wrap;
+      flex-shrink: 0;
+    }
+
+    .guide-admin-list {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    @media (min-width: 768px) {
+      .guide-admin-list {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+    }
+
+    .guide-admin-card {
+      border: 1px solid var(--border-card);
+      border-radius: 10px;
+      padding: 12px;
+      background-color: #FFFFFF;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .guide-points-list {
+      padding-left: 16px;
+      font-size: 12px;
+      color: var(--text-main);
+      margin-top: 4px;
+    }
+
+    /* ==========================================================================
+       7. MODALE CONFIRMATION RÉINITIALISATION & TOAST
+       ========================================================================== */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background-color: rgba(15, 23, 42, 0.6);
+      z-index: 60;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 420px;
+      background-color: var(--bg-card);
+      border: 1px solid var(--border-card);
+      border-radius: 12px;
+      box-shadow: 0 20px 40px rgba(15, 23, 42, 0.25);
+      overflow: hidden;
+    }
+
+    .modal-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 12px 16px;
+      border-bottom: 1px solid var(--border-card);
+    }
+
+    .modal-title {
+      font-size: 15px;
+      font-weight: 800;
+    }
+
+    .modal-close {
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      background-color: var(--bg-page);
+      font-size: 18px;
+      font-weight: 700;
+      color: var(--text-muted);
+    }
+
+    .modal-body {
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .toast-box {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background-color: #0F172A;
+      color: #FFFFFF;
+      padding: 10px 16px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      z-index: 90;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 8px 20px rgba(15, 23, 42, 0.25);
+    }
+
+    /* ==========================================================================
+       8. PIED DE PAGE
+       ========================================================================== */
+    .admin-footer {
+      background-color: var(--bg-card);
+      border-top: 1px solid var(--border-card);
+      padding: 16px 0;
+      margin-top: auto;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    .footer-grid {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    @media (min-width: 768px) {
+      .footer-grid {
+        flex-direction: row;
+        align-items: center;
+        justify-content: space-between;
+      }
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 12px;
+    }
+
+    .footer-links a {
+      color: var(--primary);
+      font-weight: 700;
+      text-decoration: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ==================== EN-TÊTE ADMIN ==================== -->
+  <header class="admin-header">
+    <div class="container header-inner">
+      <div class="brand-wrap">
+        <div class="brand-icon" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="#FFFFFF" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="14" y="3" width="7" height="7" rx="1.5"></rect>
+            <rect x="3" y="14" width="7" height="7" rx="1.5"></rect>
+            <circle cx="17.5" cy="17.5" r="3.5"></circle>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-title">MARCHÉ PHONE by joy — Espace Admin</div>
+          <div class="brand-sub">
+            <span>Tableau de bord isolé</span>
+            <span id="sessionBadge" class="status-pill locked">🔒 Déconnecté</span>
+          </div>
+        </div>
+      </div>
+
+      <div id="headerAuthActions" class="header-actions" hidden>
+        <button type="button" id="btnOpenResetModal" class="btn btn-secondary btn-sm">♻️ Réinitialiser les données par défaut</button>
+        <button type="button" id="btnLogout" class="btn btn-danger btn-sm">Déconnexion</button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ==================== ÉCRAN CONNEXION PIN ==================== -->
+  <section id="loginSection" class="login-wrapper">
+    <div class="login-card">
+      <div style="text-align:center;margin-bottom:16px;">
+        <div style="width:48px;height:48px;margin:0 auto 10px;border-radius:12px;background:#EFF6FF;color:#2563EB;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:20px;">
+          PIN
+        </div>
+        <h1 style="font-size:18px;font-weight:800;color:#0F172A;">Connexion Administrateur</h1>
+        <p style="font-size:12px;color:#475569;margin-top:4px;">
+          Accès réservé à la gestion de <strong>Marché Phone (by joy)</strong>. Code PIN démo : <strong>1234</strong>.
+        </p>
+      </div>
+
+      <div id="loginError" class="alert-box alert-error" hidden></div>
+
+      <form id="loginForm" class="form-grid" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="adminPinInput">Code PIN Admin</label>
+          <input
+            type="password"
+            id="adminPinInput"
+            class="form-control"
+            inputmode="numeric"
+            maxlength="8"
+            placeholder="Entrez le code PIN (ex: 1234)"
+            required
+          />
+        </div>
+        <button type="submit" class="btn btn-primary" style="width:100%;">Déverrouiller le tableau de bord</button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== ESPACE ADMIN DÉVERROUILLÉ ==================== -->
+  <main id="dashboardSection" class="admin-main container" hidden>
+
+    <!-- 1. Statistiques rapides -->
+    <div class="stats-grid" aria-label="Statistiques rapides">
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Total annonces (Standard + VIP)</div>
+          <div id="statTotalAds" class="stat-value">0</div>
+        </div>
+        <div style="font-size:24px;" aria-hidden="true">📋</div>
+      </div>
+
+      <div class="stat-card vip-stat">
+        <div>
+          <div class="stat-label">Annonces VIP actives</div>
+          <div id="statVipAds" class="stat-value">0</div>
+        </div>
+        <div style="font-size:24px;" aria-hidden="true">⭐</div>
+      </div>
+
+      <div class="stat-card">
+        <div>
+          <div class="stat-label">Éléments du Guide</div>
+          <div id="statGuideItems" class="stat-value">0</div>
+        </div>
+        <div style="font-size:24px;" aria-hidden="true">🛠️</div>
+      </div>
+    </div>
+
+    <!-- Navigation interne Admin -->
+    <div class="admin-tabs" role="tablist">
+      <button type="button" id="tabAds" class="admin-tab-btn active" role="tab" aria-selected="true">
+        📢 Gestion des annonces
+      </button>
+      <button type="button" id="tabGuide" class="admin-tab-btn" role="tab" aria-selected="false">
+        📘 Gestion du Guide (Logiciels &amp; Pièces)
+      </button>
+    </div>
+
+    <!-- ==================== ONGLET ADMIN 1 : ANNONCES ==================== -->
+    <section id="panelAds" class="section-stack">
+
+      <!-- Formulaire ajout annonce -->
+      <div class="card">
+        <div class="card-title">
+          <span>➕ Ajouter une nouvelle annonce</span>
+          <span class="form-hint">Synchronisée avec marche_phone_ads_v2 &amp; marche_phone_vips_v2</span>
+        </div>
+
+        <div id="adFormFeedback" class="alert-box" hidden></div>
+
+        <form id="addAdForm" class="form-grid" novalidate>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="adTitle">Titre *</label>
+              <input type="text" id="adTitle" class="form-control" placeholder="Ex: iPhone 14 Pro 256Go ou Station Soudure" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adCategory">Catégorie *</label>
+              <select id="adCategory" class="form-control" required></select>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-group">
+              <label class="form-label" for="adPrice">Prix (DZD ou À négocier) *</label>
+              <input type="text" id="adPrice" class="form-control" placeholder="Ex: 112 000 DA ou À négocier" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adWilaya">Wilaya *</label>
+              <select id="adWilaya" class="form-control" required></select>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adCondition">État *</label>
+              <select id="adCondition" class="form-control" required>
+                <option value="Neuf">Neuf</option>
+                <option value="Occasion" selected>Occasion</option>
+                <option value="En panne / Pour pièces">En panne / Pour pièces</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-grid form-grid-3">
+            <div class="form-group">
+              <label class="form-label" for="adPhone">Téléphone / WhatsApp</label>
+              <input type="text" id="adPhone" class="form-control" placeholder="Ex: 0550 00 00 00" />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adFacebook">Facebook / Lien contact</label>
+              <input type="text" id="adFacebook" class="form-control" placeholder="Ex: https://facebook.com/..." />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="adStatus">Statut d'affichage *</label>
+              <select id="adStatus" class="form-control" required>
+                <option value="Standard">Standard</option>
+                <option value="VIP">VIP (Sponsorisée)</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="adDescription">Description *</label>
+            <textarea id="adDescription" class="form-control" rows="2" placeholder="Détails techniques, état, garantie, disponibilité..." required></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Enregistrer l'annonce</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste des annonces -->
+      <div class="card">
+        <div class="card-title">
+          <span>📋 Liste des annonces existantes</span>
+          <span id="adsListCount" style="font-size:12px;color:#64748B;font-weight:700;">0 annonce</span>
+        </div>
+
+        <div class="filter-bar">
+          <input type="text" id="adminAdSearch" class="form-control" placeholder="Rechercher par titre, wilaya ou catégorie..." />
+          <select id="adminAdStatusFilter" class="form-control" style="max-width:190px;">
+            <option value="all">Tous statuts</option>
+            <option value="VIP">VIP uniquement</option>
+            <option value="Standard">Standard uniquement</option>
+          </select>
+        </div>
+
+        <div id="adminAdsList" class="ads-manage-list"></div>
+      </div>
+
+    </section>
+
+    <!-- ==================== ONGLET ADMIN 2 : GUIDE ==================== -->
+    <section id="panelGuide" class="section-stack" hidden>
+
+      <!-- Formulaire ajout élément Guide -->
+      <div class="card">
+        <div class="card-title">
+          <span>➕ Ajouter un élément au Guide (Logiciels &amp; Pièces)</span>
+          <span class="form-hint">Clé : marche_phone_guides_v2</span>
+        </div>
+
+        <div id="guideFormFeedback" class="alert-box" hidden></div>
+
+        <form id="addGuideForm" class="form-grid" novalidate>
+          <div class="form-grid form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="guideTitle">Titre de la fiche *</label>
+              <input type="text" id="guideTitle" class="form-control" placeholder="Ex: UnlockTool — Diagnostic &amp; Flash" required />
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="guideCategory">Catégorie du Guide *</label>
+              <select id="guideCategory" class="form-control" required>
+                <option value="Logiciels & Outils">Logiciels &amp; Outils</option>
+                <option value="Noms des pièces">Noms des pièces</option>
+                <option value="Repères & Diagnostic">Repères &amp; Diagnostic</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="guideSummary">Résumé *</label>
+            <textarea id="guideSummary" class="form-control" rows="2" placeholder="Explication claire et concise de l'outil, de la pièce ou du repère..." required></textarea>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label" for="guidePoints">Points clés (un point par ligne ou séparés par des virgules) *</label>
+            <textarea id="guidePoints" class="form-control" rows="3" placeholder="Ex: Vérifier les drivers USB&#10;Débrancher la batterie avant intervention&#10;Tester la tension aux bornes" required></textarea>
+          </div>
+
+          <div style="display:flex;justify-content:flex-end;">
+            <button type="submit" class="btn btn-primary">Ajouter au Guide</button>
+          </div>
+        </form>
+      </div>
+
+      <!-- Liste des éléments du Guide -->
+      <div class="card">
+        <div class="card-title">
+          <span>🛠️ Fiches du Guide actives</span>
+          <span id="guideListCount" style="font-size:12px;color:#64748B;font-weight:700;">0 fiche</span>
+        </div>
+        <div id="adminGuideList" class="guide-admin-list"></div>
+      </div>
+
+    </section>
+
+  </main>
+
+  <!-- ==================== MODALE CONFIRMATION RÉINITIALISATION ==================== -->
+  <div id="modalResetConfirm" class="modal-backdrop" hidden>
+    <div class="modal-box" role="dialog" aria-modal="true" aria-labelledby="resetModalTitle">
+      <div class="modal-header">
+        <div id="resetModalTitle" class="modal-title">♻️ Réinitialiser les données par défaut</div>
+        <button type="button" class="modal-close" data-close-modal="modalResetConfirm" aria-label="Fermer">×</button>
+      </div>
+      <div class="modal-body">
+        <p style="font-size:13px;color:#334155;">
+          Cette action va écraser les modifications actuelles et restaurer les annonces, annonces VIP et fiches du Guide par défaut dans <strong>localStorage</strong>.
+        </p>
+        <div style="display:flex;justify-content:flex-end;gap:8px;">
+          <button type="button" class="btn btn-secondary btn-sm" data-close-modal="modalResetConfirm">Annuler</button>
+          <button type="button" id="btnConfirmReset" class="btn btn-danger-solid btn-sm">Oui, réinitialiser</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Notification Toast -->
+  <div id="toastBox" class="toast-box" hidden></div>
+
+  <!-- ==================== PIED DE PAGE ==================== -->
+  <footer class="admin-footer">
+    <div class="container footer-grid">
+      <div>
+        <div><strong>Marché Phone (by joy)</strong> — Administration dédiée</div>
+        <div style="font-size:11px;color:#64748B;margin-top:2px;">
+          Synchronisation locale active via <code>marche_phone_ads_v2</code>, <code>marche_phone_vips_v2</code> et <code>marche_phone_guides_v2</code> — Structure prête pour Firebase Firestore + Firebase Authentication.
+        </div>
+      </div>
+      <div class="footer-links">
+        <a href="https://wa.me/213550000000" target="_blank" rel="noopener">WhatsApp by joy</a>
+        <a href="https://facebook.com" target="_blank" rel="noopener">Facebook</a>
+        <a href="https://instagram.com" target="_blank" rel="noopener">Instagram</a>
+      </div>
+    </div>
+  </footer>
+
+  <!-- ==========================================================================
+       JAVASCRIPT AUTONOME (AUTH PIN + STOCKAGE PARTAGÉ + CRUD COMPLET)
+       ========================================================================== -->
+  <script>
+    (function () {
+      "use strict";
+
+      /* ------------------------------------------------------------------------
+         1. CLÉS PARTAGÉES & CONSTANTES
+         ------------------------------------------------------------------------ */
+      var STORAGE_KEYS = {
+        ADS: "marche_phone_ads_v2",
+        VIPS: "marche_phone_vips_v2",
+        GUIDES: "marche_phone_guides_v2",
+        SESSION: "marche_phone_admin_auth_v1"
+      };
+
+      var ADMIN_DEMO_PIN = "1234";
+
+      var WILAYAS = [
+        "Alger", "Blida", "Oran", "Constantine", "Sétif",
+        "Tipaza", "Boumerdès", "Médéa", "Ouargla", "Tizi Ouzou",
+        "Béjaïa", "Annaba", "Batna", "Chlef", "Tlemcen"
+      ];
+
+      var CATEGORIES = [
+        "Téléphones & Tablettes",
+        "PC & Laptops",
+        "Accessoires",
+        "Pièces & Pannes",
+        "Boutiques & Réparateurs",
+        "Logiciels & Formations"
+      ];
+
+      function buildSvgThumbnail(bgHex, badgeText) {
+        var safeText = String(badgeText || "TECH").replace(/[<>&"']/g, "").slice(0, 14);
+        var svg =
+          '<svg xmlns="http://www.w3.org/2000/svg" width="160" height="160" viewBox="0 0 160 160">' +
+          '<rect width="160" height="160" rx="16" fill="' + bgHex + '"/>' +
+          '<circle cx="80" cy="64" r="28" fill="rgba(255,255,255,0.2)"/>' +
+          '<text x="80" y="73" font-size="24" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif">📱</text>' +
+          '<text x="80" y="122" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif">' + safeText + '</text>' +
+          '</svg>';
+        return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+
+      /* ------------------------------------------------------------------------
+         2. DONNÉES PAR DÉFAUT (SEED DATA)
+         ------------------------------------------------------------------------ */
+      var DEFAULT_SEED = {
+        ads: [
+          {
+            id: "ad-201",
+            title: "iPhone 13 128Go Midnight — État impeccable",
+            price: "86 000 DA",
+            wilaya: "Alger",
+            category: "Téléphones & Tablettes",
+            condition: "Occasion",
+            description: "Batterie 89%, jamais ouvert, Face ID et True Tone opérationnels.",
+            phone: "0550 11 22 33",
+            facebook: "https://facebook.com",
+            status: "Standard",
+            isVip: false,
+            photos: [buildSvgThumbnail("#2563EB", "iPhone 13")],
+            createdAt: 1734100900
+          },
+          {
+            id: "ad-202",
+            title: "Samsung Galaxy A54 5G 8/256Go Neuf",
+            price: "64 500 DA",
+            wilaya: "Blida",
+            category: "Téléphones & Tablettes",
+            condition: "Neuf",
+            description: "Modèle neuf scellé, double SIM, garantie boutique.",
+            phone: "0661 44 55 66",
+            facebook: "",
+            status: "Standard",
+            isVip: false,
+            photos: [buildSvgThumbnail("#16A34A", "Galaxy A54")],
+            createdAt: 1734100800
+          },
+          {
+            id: "ad-203",
+            title: "Carte mère iPhone 11 Pro Max — Pour pièces",
+            price: "14 000 DA",
+            wilaya: "Oran",
+            category: "Pièces & Pannes",
+            condition: "En panne / Pour pièces",
+            description: "Vendue pour pièces ou récupération composants / châssis.",
+            phone: "0770 88 99 00",
+            facebook: "https://facebook.com",
+            status: "Standard",
+            isVip: false,
+            photos: [buildSvgThumbnail("#EA580C", "Pièces 11PM")],
+            createdAt: 1734100700
+          },
+          {
+            id: "ad-204",
+            title: "Dell Latitude 5420 i7 11e Gén / 16Go / 512Go",
+            price: "79 000 DA",
+            wilaya: "Constantine",
+            category: "PC & Laptops",
+            condition: "Occasion",
+            description: "PC portable professionnel rapide, chargeur USB-C inclus.",
+            phone: "0554 32 10 98",
+            facebook: "",
+            status: "Standard",
+            isVip: false,
+            photos: [buildSvgThumbnail("#0284C7", "Latitude 5420")],
+            createdAt: 1734100600
+          }
+        ],
+        vips: [
+          {
+            id: "vip-201",
+            title: "JOY TECH STORE — Vente & Réparation Express",
+            price: "Dès 2 500 DA",
+            wilaya: "Alger",
+            category: "Boutiques & Réparateurs",
+            condition: "Neuf",
+            description: "Remplacement écrans OLED, batteries certifiées et diagnostic rapide.",
+            phone: "0550 00 00 00",
+            facebook: "https://facebook.com",
+            status: "VIP",
+            isVip: true,
+            slot: "top",
+            photos: [buildSvgThumbnail("#D97706", "JOY TECH VIP")],
+            createdAt: 1734101000
+          },
+          {
+            id: "vip-202",
+            title: "FLASH & SERVER PRO — Licences & Déblocage",
+            price: "Activation 24/7",
+            wilaya: "Ouargla",
+            category: "Logiciels & Formations",
+            condition: "Neuf",
+            description: "Activation outils de diagnostic, crédits serveur et support technique.",
+            phone: "0660 00 00 00",
+            facebook: "https://facebook.com",
+            status: "VIP",
+            isVip: true,
+            slot: "inline",
+            photos: [buildSvgThumbnail("#B45309", "SERVER VIP")],
+            createdAt: 1734100950
+          }
+        ],
+        guides: [
+          {
+            id: "guide-201",
+            category: "Logiciels & Outils",
+            title: "Odin3 & SamFW Tool (Samsung)",
+            summary: "Outils essentiels pour le flashage de firmwares officiels et la lecture des informations appareil.",
+            points: [
+              "Vérifier la version BL / AP / CP / CSC avant démarrage",
+              "Installer les pilotes USB Samsung à jour"
+            ]
+          },
+          {
+            id: "guide-202",
+            category: "Noms des pièces",
+            title: "Nappe de charge (Sub-Board / Dock Flex)",
+            summary: "Module inférieur intégrant le port de charge, le micro et parfois la liaison carte mère.",
+            points: [
+              "Toujours déconnecter la batterie avant intervention",
+              "Vérifier l'absence d'oxydation ou de poussière"
+            ]
+          },
+          {
+            id: "guide-203",
+            category: "Repères & Diagnostic",
+            title: "Diagnostic rapide au testeur USB",
+            summary: "Lecture de l'intensité en ampères pour identifier un défaut de charge ou de batterie.",
+            points: [
+              "0.00A : vérifier connecteur USB, câble ou circuit de charge",
+              "Courant instable : tester avec une batterie ou un câble certifié"
+            ]
+          }
+        ]
+      };
+
+      /* ------------------------------------------------------------------------
+         3. COUCHE DE STOCKAGE PARTAGÉ (localStorage)
+         ------------------------------------------------------------------------ */
+      var AdminStore = {
+        readArray: function (key, fallbackList) {
+          try {
+            var raw = localStorage.getItem(key);
+            if (!raw) {
+              var seeded = JSON.parse(JSON.stringify(fallbackList));
+              localStorage.setItem(key, JSON.stringify(seeded));
+              return seeded;
+            }
+            var parsed = JSON.parse(raw);
+            if (!Array.isArray(parsed)) {
+              var resetList = JSON.parse(JSON.stringify(fallbackList));
+              localStorage.setItem(key, JSON.stringify(resetList));
+              return resetList;
+            }
+            return parsed;
+          } catch (err) {
+            return JSON.parse(JSON.stringify(fallbackList));
+          }
+        },
+
+        writeArray: function (key, list) {
+          try {
+            localStorage.setItem(key, JSON.stringify(list));
+          } catch (err) {
+            showToast("⚠️ Espace localStorage saturé, modification conservée en session.");
+          }
+        },
+
+        ensureInitialized: function () {
+          this.readArray(STORAGE_KEYS.ADS, DEFAULT_SEED.ads);
+          this.readArray(STORAGE_KEYS.VIPS, DEFAULT_SEED.vips);
+          this.readArray(STORAGE_KEYS.GUIDES, DEFAULT_SEED.guides);
+        },
+
+        resetToDefault: function () {
+          var adsCopy = JSON.parse(JSON.stringify(DEFAULT_SEED.ads));
+          var vipsCopy = JSON.parse(JSON.stringify(DEFAULT_SEED.vips));
+          var guidesCopy = JSON.parse(JSON.stringify(DEFAULT_SEED.guides));
+          this.writeArray(STORAGE_KEYS.ADS, adsCopy);
+          this.writeArray(STORAGE_KEYS.VIPS, vipsCopy);
+          this.writeArray(STORAGE_KEYS.GUIDES, guidesCopy);
+        },
+
+        getAds: function () {
+          return this.readArray(STORAGE_KEYS.ADS, DEFAULT_SEED.ads);
+        },
+
+        getVips: function () {
+          return this.readArray(STORAGE_KEYS.VIPS, DEFAULT_SEED.vips);
+        },
+
+        getGuides: function () {
+          return this.readArray(STORAGE_KEYS.GUIDES, DEFAULT_SEED.guides);
+        },
+
+        getAllAdsCombined: function () {
+          var vips = this.getVips().map(function (v) {
+            return Object.assign({}, v, { status: "VIP", isVip: true, _source: "vip" });
+          });
+          var std = this.getAds().map(function (a) {
+            var vipFlag = Boolean(a.isVip || a.status === "VIP");
+            return Object.assign({}, a, {
+              status: vipFlag ? "VIP" : "Standard",
+              isVip: vipFlag,
+              _source: "ads"
+            });
+          });
+          return vips.concat(std);
+        },
+
+        addAd: function (adPayload) {
+          var isVip = adPayload.status === "VIP";
+          var record = Object.assign({}, adPayload, {
+            id: (isVip ? "vip-" : "ad-") + Date.now() + "-" + Math.floor(Math.random() * 1000),
+            status: isVip ? "VIP" : "Standard",
+            isVip: isVip,
+            slot: isVip ? "top" : undefined,
+            photos: [buildSvgThumbnail(isVip ? "#D97706" : "#2563EB", adPayload.title)],
+            createdAt: Date.now()
+          });
+
+          if (isVip) {
+            var vips = this.getVips();
+            vips.unshift(record);
+            this.writeArray(STORAGE_KEYS.VIPS, vips);
+          } else {
+            var ads = this.getAds();
+            ads.unshift(record);
+            this.writeArray(STORAGE_KEYS.ADS, ads);
+          }
+          return record;
+        },
+
+        toggleVipStatus: function (itemId, currentSource) {
+          var ads = this.getAds();
+          var vips = this.getVips();
+
+          if (currentSource === "vip") {
+            var vipIdx = vips.findIndex(function (x) { return x.id === itemId; });
+            if (vipIdx !== -1) {
+              var movedToStd = Object.assign({}, vips[vipIdx], {
+                status: "Standard",
+                isVip: false
+              });
+              delete movedToStd.slot;
+              vips.splice(vipIdx, 1);
+              ads.unshift(movedToStd);
+              this.writeArray(STORAGE_KEYS.VIPS, vips);
+              this.writeArray(STORAGE_KEYS.ADS, ads);
+              return true;
+            }
+          } else {
+            var adIdx = ads.findIndex(function (x) { return x.id === itemId; });
+            if (adIdx !== -1) {
+              var currentAd = ads[adIdx];
+              var nextVip = !(currentAd.isVip || currentAd.status === "VIP");
+              if (nextVip) {
+                var movedToVip = Object.assign({}, currentAd, {
+                  status: "VIP",
+                  isVip: true,
+                  slot: "top"
+                });
+                ads.splice(adIdx, 1);
+                vips.unshift(movedToVip);
+                this.writeArray(STORAGE_KEYS.ADS, ads);
+                this.writeArray(STORAGE_KEYS.VIPS, vips);
+              } else {
+                ads[adIdx] = Object.assign({}, currentAd, {
+                  status: "Standard",
+                  isVip: false
+                });
+                this.writeArray(STORAGE_KEYS.ADS, ads);
+              }
+              return true;
+            }
+          }
+          return false;
+        },
+
+        deleteAd: function (itemId, source) {
+          if (source === "vip") {
+            var vips = this.getVips().filter(function (x) { return x.id !== itemId; });
+            this.writeArray(STORAGE_KEYS.VIPS, vips);
+          } else {
+            var ads = this.getAds().filter(function (x) { return x.id !== itemId; });
+            this.writeArray(STORAGE_KEYS.ADS, ads);
+          }
+        },
+
+        addGuide: function (guidePayload) {
+          var guides = this.getGuides();
+          var item = {
+            id: "guide-" + Date.now() + "-" + Math.floor(Math.random() * 1000),
+            title: guidePayload.title,
+            category: guidePayload.category,
+            summary: guidePayload.summary,
+            points: guidePayload.points
+          };
+          guides.unshift(item);
+          this.writeArray(STORAGE_KEYS.GUIDES, guides);
+          return item;
+        },
+
+        deleteGuide: function (guideId) {
+          var guides = this.getGuides().filter(function (g) { return g.id !== guideId; });
+          this.writeArray(STORAGE_KEYS.GUIDES, guides);
+        }
+      };
+
+      /* ------------------------------------------------------------------------
+         4. ÉTAT & UTILITAIRES DOM
+         ------------------------------------------------------------------------ */
+      var state = {
+        authenticated: false,
+        activeTab: "ads",
+        adSearch: "",
+        adStatusFilter: "all"
+      };
+
+      function $(id) {
+        return document.getElementById(id);
+      }
+
+      function escapeHtml(str) {
+        return String(str || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;")
+          .replace(/'/g, "&#039;");
+      }
+
+      var toastTimer = null;
+      function showToast(message) {
+        var box = $("toastBox");
+        if (!box) return;
+        box.textContent = message;
+        box.hidden = false;
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          box.hidden = true;
+        }, 3000);
+      }
+
+      function showFeedback(elId, message, isError) {
+        var box = $(elId);
+        if (!box) return;
+        box.textContent = message;
+        box.className = "alert-box " + (isError ? "alert-error" : "alert-success");
+        box.hidden = false;
+      }
+
+      function hideFeedback(elId) {
+        var box = $(elId);
+        if (box) box.hidden = true;
+      }
+
+      function getConditionBadgeClass(cond) {
+        if (cond === "Neuf") return "badge badge-neuf";
+        if (cond === "Occasion") return "badge badge-occasion";
+        return "badge badge-panne";
+      }
+
+      /* ------------------------------------------------------------------------
+         5. AUTHENTIFICATION PAR CODE PIN
+         ------------------------------------------------------------------------ */
+      function setAuthenticated(isAuth) {
+        state.authenticated = Boolean(isAuth);
+        try {
+          if (state.authenticated) {
+            sessionStorage.setItem(STORAGE_KEYS.SESSION, "1");
+          } else {
+            sessionStorage.removeItem(STORAGE_KEYS.SESSION);
+          }
+        } catch (err) {
+          // Ignore sessionStorage restrictions
+        }
+
+        $("loginSection").hidden = state.authenticated;
+        $("dashboardSection").hidden = !state.authenticated;
+        $("headerAuthActions").hidden = !state.authenticated;
+
+        var badge = $("sessionBadge");
+        if (state.authenticated) {
+          badge.textContent = "🔓 Connecté (PIN)";
+          badge.className = "status-pill";
+          renderAllDashboard();
+        } else {
+          badge.textContent = "🔒 Déconnecté";
+          badge.className = "status-pill locked";
+          $("adminPinInput").value = "";
+        }
+      }
+
+      /* ------------------------------------------------------------------------
+         6. RENDU STATISTIQUES, ANNONCES & GUIDE
+         ------------------------------------------------------------------------ */
+      function renderStats() {
+        var combined = AdminStore.getAllAdsCombined();
+        var vipCount = combined.filter(function (item) { return item.isVip; }).length;
+        var guides = AdminStore.getGuides();
+
+        $("statTotalAds").textContent = String(combined.length);
+        $("statVipAds").textContent = String(vipCount);
+        $("statGuideItems").textContent = String(guides.length);
+      }
+
+      function renderAdsList() {
+        var listEl = $("adminAdsList");
+        if (!listEl) return;
+
+        var allItems = AdminStore.getAllAdsCombined();
+        var q = state.adSearch.trim().toLowerCase();
+        var statusFilter = state.adStatusFilter;
+
+        var filtered = allItems.filter(function (item) {
+          if (statusFilter === "VIP" && !item.isVip) return false;
+          if (statusFilter === "Standard" && item.isVip) return false;
+          if (q) {
+            var hay = (
+              (item.title || "") + " " +
+              (item.wilaya || "") + " " +
+              (item.category || "") + " " +
+              (item.description || "")
+            ).toLowerCase();
+            if (hay.indexOf(q) === -1) return false;
+          }
+          return true;
+        });
+
+        $("adsListCount").textContent = filtered.length + " annonce" + (filtered.length > 1 ? "s" : "");
+
+        if (filtered.length === 0) {
+          listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748B;font-size:13px;">Aucune annonce trouvée avec ce filtre.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < filtered.length; i++) {
+          var ad = filtered[i];
+          var thumb = (ad.photos && ad.photos.length > 0)
+            ? ad.photos[0]
+            : buildSvgThumbnail(ad.isVip ? "#D97706" : "#2563EB", ad.title);
+
+          html +=
+            '<article class="ad-manage-item' + (ad.isVip ? " is-vip" : "") + '">' +
+              '<div class="ad-item-left">' +
+                '<img class="ad-item-thumb" src="' + thumb + '" alt="' + escapeHtml(ad.title) + '" />' +
+                '<div style="min-width:0;flex:1;">' +
+                  '<div class="ad-item-title">' + escapeHtml(ad.title) + '</div>' +
+                  '<div class="ad-item-meta">' +
+                    '<span class="badge ' + (ad.isVip ? "badge-vip" : "badge-std") + '">' + (ad.isVip ? "⭐ VIP" : "Standard") + '</span>' +
+                    '<span class="' + getConditionBadgeClass(ad.condition) + '">' + escapeHtml(ad.condition || "Occasion") + '</span>' +
+                    '<strong>' + escapeHtml(ad.price) + '</strong>' +
+                    '<span>• 📍 ' + escapeHtml(ad.wilaya) + '</span>' +
+                    '<span>• ' + escapeHtml(ad.category) + '</span>' +
+                  '</div>' +
+                  '<div style="font-size:12px;color:#475569;margin-top:4px;">' + escapeHtml(ad.description) + '</div>' +
+                '</div>' +
+              '</div>' +
+              '<div class="ad-item-actions">' +
+                '<button type="button" class="btn btn-sm btn-vip' + (ad.isVip ? " active-vip" : "") + '" data-toggle-vip-id="' + escapeHtml(ad.id) + '" data-toggle-vip-src="' + escapeHtml(ad._source) + '">' +
+                  (ad.isVip ? "Retirer VIP" : "Passer VIP") +
+                '</button>' +
+                '<button type="button" class="btn btn-sm btn-danger" data-del-ad-id="' + escapeHtml(ad.id) + '" data-del-ad-src="' + escapeHtml(ad._source) + '">' +
+                  "Supprimer" +
+                '</button>' +
+              '</div>' +
+            '</article>';
+        }
+        listEl.innerHTML = html;
+      }
+
+      function renderGuideList() {
+        var listEl = $("adminGuideList");
+        if (!listEl) return;
+
+        var guides = AdminStore.getGuides();
+        $("guideListCount").textContent = guides.length + " fiche" + (guides.length > 1 ? "s" : "");
+
+        if (guides.length === 0) {
+          listEl.innerHTML = '<div style="padding:18px;text-align:center;color:#64748B;font-size:13px;">Aucune fiche dans le Guide pour le moment.</div>';
+          return;
+        }
+
+        var html = "";
+        for (var i = 0; i < guides.length; i++) {
+          var g = guides[i];
+          var ptsHtml = "";
+          if (Array.isArray(g.points)) {
+            for (var p = 0; p < g.points.length; p++) {
+              ptsHtml += "<li>" + escapeHtml(g.points[p]) + "</li>";
+            }
+          }
+
+          html +=
+            '<article class="guide-admin-card">' +
+              '<div>' +
+                '<span class="badge badge-occasion" style="margin-bottom:6px;">' + escapeHtml(g.category) + '</span>' +
+                '<div class="ad-item-title">' + escapeHtml(g.title) + '</div>' +
+                '<div style="font-size:12px;color:#475569;margin-top:4px;">' + escapeHtml(g.summary) + '</div>' +
+                (ptsHtml ? '<ul class="guide-points-list">' + ptsHtml + '</ul>' : "") +
+              '</div>' +
+              '<div style="display:flex;justify-content:flex-end;margin-top:6px;">' +
+                '<button type="button" class="btn btn-sm btn-danger" data-del-guide-id="' + escapeHtml(g.id) + '">Supprimer</button>' +
+              '</div>' +
+            '</article>';
+        }
+        listEl.innerHTML = html;
+      }
+
+      function renderAllDashboard() {
+        renderStats();
+        renderAdsList();
+        renderGuideList();
+      }
+
+      /* ------------------------------------------------------------------------
+         7. INITIALISATION DES SÉLECTEURS & ÉCOUTEURS D'ÉVÉNEMENTS
+         ------------------------------------------------------------------------ */
+      function populateOptions() {
+        var catSelect = $("adCategory");
+        var wilayaSelect = $("adWilaya");
+
+        CATEGORIES.forEach(function (cat) {
+          var opt = document.createElement("option");
+          opt.value = cat;
+          opt.textContent = cat;
+          catSelect.appendChild(opt);
+        });
+
+        WILAYAS.forEach(function (w) {
+          var opt = document.createElement("option");
+          opt.value = w;
+          opt.textContent = w;
+          wilayaSelect.appendChild(opt);
+        });
+      }
+
+      function bindEvents() {
+        // Connexion PIN
+        $("loginForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          var pin = $("adminPinInput").value.trim();
+          if (pin === ADMIN_DEMO_PIN) {
+            hideFeedback("loginError");
+            setAuthenticated(true);
+            showToast("✅ Connexion Admin réussie.");
+          } else {
+            showFeedback("loginError", "Code PIN incorrect. Utilisez 1234 pour la démonstration.", true);
+          }
+        });
+
+        // Déconnexion
+        $("btnLogout").addEventListener("click", function () {
+          setAuthenticated(false);
+          showToast("Session Admin fermée.");
+        });
+
+        // Onglets internes Admin
+        $("tabAds").addEventListener("click", function () {
+          state.activeTab = "ads";
+          $("tabAds").classList.add("active");
+          $("tabGuide").classList.remove("active");
+          $("tabAds").setAttribute("aria-selected", "true");
+          $("tabGuide").setAttribute("aria-selected", "false");
+          $("panelAds").hidden = false;
+          $("panelGuide").hidden = true;
+        });
+
+        $("tabGuide").addEventListener("click", function () {
+          state.activeTab = "guide";
+          $("tabGuide").classList.add("active");
+          $("tabAds").classList.remove("active");
+          $("tabGuide").setAttribute("aria-selected", "true");
+          $("tabAds").setAttribute("aria-selected", "false");
+          $("panelGuide").hidden = false;
+          $("panelAds").hidden = true;
+        });
+
+        // Ajout annonce
+        $("addAdForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          hideFeedback("adFormFeedback");
+
+          var title = $("adTitle").value.trim();
+          var category = $("adCategory").value;
+          var price = $("adPrice").value.trim();
+          var wilaya = $("adWilaya").value;
+          var condition = $("adCondition").value;
+          var phone = $("adPhone").value.trim();
+          var facebook = $("adFacebook").value.trim();
+          var status = $("adStatus").value;
+          var description = $("adDescription").value.trim();
+
+          if (!title || !price || !description) {
+            showFeedback("adFormFeedback", "Veuillez renseigner au minimum le titre, le prix et la description.", true);
+            return;
+          }
+
+          AdminStore.addAd({
+            title: title,
+            category: category,
+            price: price,
+            wilaya: wilaya,
+            condition: condition,
+            phone: phone,
+            facebook: facebook,
+            status: status,
+            description: description
+          });
+
+          $("addAdForm").reset();
+          renderAllDashboard();
+          showFeedback("adFormFeedback", "Annonce enregistrée avec succès (" + status + ").", false);
+          showToast("✅ Annonce ajoutée.");
+        });
+
+        // Filtres liste annonces
+        $("adminAdSearch").addEventListener("input", function (e) {
+          state.adSearch = e.target.value;
+          renderAdsList();
+        });
+
+        $("adminAdStatusFilter").addEventListener("change", function (e) {
+          state.adStatusFilter = e.target.value;
+          renderAdsList();
+        });
+
+        // Actions liste annonces (Passer VIP / Retirer VIP / Supprimer)
+        $("adminAdsList").addEventListener("click", function (e) {
+          var vipBtn = e.target.closest("[data-toggle-vip-id]");
+          if (vipBtn) {
+            var vId = vipBtn.getAttribute("data-toggle-vip-id");
+            var vSrc = vipBtn.getAttribute("data-toggle-vip-src");
+            AdminStore.toggleVipStatus(vId, vSrc);
+            renderAllDashboard();
+            showToast("⭐ Statut VIP mis à jour.");
+            return;
+          }
+
+          var delBtn = e.target.closest("[data-del-ad-id]");
+          if (delBtn) {
+            var dId = delBtn.getAttribute("data-del-ad-id");
+            var dSrc = delBtn.getAttribute("data-del-ad-src");
+            AdminStore.deleteAd(dId, dSrc);
+            renderAllDashboard();
+            showToast("🗑️ Annonce supprimée.");
+          }
+        });
+
+        // Ajout fiche Guide
+        $("addGuideForm").addEventListener("submit", function (e) {
+          e.preventDefault();
+          hideFeedback("guideFormFeedback");
+
+          var gTitle = $("guideTitle").value.trim();
+          var gCat = $("guideCategory").value;
+          var gSummary = $("guideSummary").value.trim();
+          var rawPoints = $("guidePoints").value.trim();
+
+          if (!gTitle || !gSummary || !rawPoints) {
+            showFeedback("guideFormFeedback", "Veuillez remplir le titre, le résumé et au moins un point clé.", true);
+            return;
+          }
+
+          var pointsList = rawPoints
+            .split(/\r?\n|,/)
+            .map(function (pt) { return pt.trim(); })
+            .filter(function (pt) { return pt.length > 0; });
+
+          if (pointsList.length === 0) {
+            showFeedback("guideFormFeedback", "Ajoutez au moins un point clé valide.", true);
+            return;
+          }
+
+          AdminStore.addGuide({
+            title: gTitle,
+            category: gCat,
+            summary: gSummary,
+            points: pointsList
+          });
+
+          $("addGuideForm").reset();
+          renderAllDashboard();
+          showFeedback("guideFormFeedback", "Nouvelle fiche ajoutée au Guide.", false);
+          showToast("📘 Fiche Guide ajoutée.");
+        });
+
+        // Suppression fiche Guide
+        $("adminGuideList").addEventListener("click", function (e) {
+          var delGuideBtn = e.target.closest("[data-del-guide-id]");
+          if (!delGuideBtn) return;
+          var guideId = delGuideBtn.getAttribute("data-del-guide-id");
+          AdminStore.deleteGuide(guideId);
+          renderAllDashboard();
+          showToast("🗑️ Fiche du Guide supprimée.");
+        });
+
+        // Modale confirmation Réinitialisation données par défaut
+        $("btnOpenResetModal").addEventListener("click", function () {
+          $("modalResetConfirm").hidden = false;
+        });
+
+        $("btnConfirmReset").addEventListener("click", function () {
+          AdminStore.resetToDefault();
+          $("modalResetConfirm").hidden = true;
+          renderAllDashboard();
+          showToast("♻️ Données par défaut restaurées.");
+        });
+
+        document.querySelectorAll("[data-close-modal]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            var targetId = btn.getAttribute("data-close-modal");
+            if ($(targetId)) $(targetId).hidden = true;
+          });
+        });
+
+        $("modalResetConfirm").addEventListener("click", function (e) {
+          if (e.target === $("modalResetConfirm")) {
+            $("modalResetConfirm").hidden = true;
+          }
+        });
+
+        document.addEventListener("keydown", function (e) {
+          if (e.key === "Escape") {
+            $("modalResetConfirm").hidden = true;
+          }
+        });
+      }
+
+      /* ------------------------------------------------------------------------
+         8. DÉMARRAGE SÉCURISÉ
+         ------------------------------------------------------------------------ */
+      function initAdminApp() {
+        try {
+          AdminStore.ensureInitialized();
+          populateOptions();
+          bindEvents();
+
+          var wasLogged = false;
+          try {
+            wasLogged = sessionStorage.getItem(STORAGE_KEYS.SESSION) === "1";
+          } catch (err) {
+            wasLogged = false;
+          }
+          setAuthenticated(wasLogged);
+        } catch (err) {
+          console.error("Erreur initialisation Admin Marché Phone:", err);
+        }
+      }
+
+      if (document.readyState === "loading") {
+        document.addEventListener("DOMContentLoaded", initAdminApp);
+      } else {
+        initAdminApp();
+      }
+    })();
+  </script>
+</body>
+</html>
