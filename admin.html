@@ -308,6 +308,43 @@
       color: var(--text-light);
     }
 
+    .image-input-box {
+      border: 1px dashed var(--border-input);
+      border-radius: 10px;
+      padding: 12px;
+      background-color: var(--bg-page);
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .image-preview-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+    }
+
+    .image-preview-frame {
+      width: 96px;
+      height: 76px;
+      border-radius: 8px;
+      border: 1px solid var(--border-card);
+      background-color: #FFFFFF;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    .image-preview-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
     .alert-box {
       padding: 10px 12px;
       border-radius: 8px;
@@ -868,6 +905,34 @@
             <textarea id="adDescription" class="form-control" rows="2" placeholder="Détails techniques, état, garantie, disponibilité..." required></textarea>
           </div>
 
+          <div class="form-group">
+            <label class="form-label">Image de l'annonce (fichier compressé auto ou lien URL)</label>
+            <div class="image-input-box">
+              <div class="form-grid form-grid-2">
+                <div class="form-group">
+                  <label class="form-label" for="adImageFile">Choisir une image (max 700px, JPEG 0.75)</label>
+                  <input type="file" id="adImageFile" class="form-control" accept="image/*" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="adImageUrl">Ou coller un lien d'image (URL)</label>
+                  <input type="text" id="adImageUrl" class="form-control" placeholder="https://exemple.com/photo.jpg" />
+                </div>
+              </div>
+
+              <div class="image-preview-row">
+                <div class="image-preview-frame">
+                  <img id="adImagePreview" src="" alt="Aperçu de l'annonce" />
+                </div>
+                <div style="flex:1;min-width:180px;display:flex;flex-direction:column;gap:6px;">
+                  <div id="adImageStatus" class="form-hint">Aperçu automatique selon la catégorie si aucune image n'est choisie.</div>
+                  <div>
+                    <button type="button" id="btnClearAdImage" class="btn btn-secondary btn-sm">Effacer l'image</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div style="display:flex;justify-content:flex-end;">
             <button type="submit" class="btn btn-primary">Enregistrer l'annonce</button>
           </div>
@@ -1036,6 +1101,70 @@
           '<text x="80" y="122" font-size="14" font-weight="700" text-anchor="middle" fill="#FFFFFF" font-family="sans-serif">' + safeText + '</text>' +
           '</svg>';
         return "data:image/svg+xml;charset=UTF-8," + encodeURIComponent(svg);
+      }
+
+      function getCategoryFallbackImage(category, isVip, labelText) {
+        var palette = {
+          "Téléphones & Tablettes": isVip ? "#D97706" : "#2563EB",
+          "PC & Laptops": isVip ? "#B45309" : "#1D4ED8",
+          "Accessoires": isVip ? "#D97706" : "#16A34A",
+          "Pièces & Pannes": isVip ? "#B45309" : "#EA580C",
+          "Boutiques & Réparateurs": isVip ? "#D97706" : "#0284C7",
+          "Logiciels & Formations": isVip ? "#B45309" : "#4F46E5"
+        };
+        var color = palette[category] || (isVip ? "#D97706" : "#2563EB");
+        return buildSvgThumbnail(color, labelText || category || "TECH");
+      }
+
+      function compressImageFile(file, maxWidth, quality, callback) {
+        try {
+          var reader = new FileReader();
+          reader.onerror = function () {
+            callback(null, "Impossible de lire le fichier image.");
+          };
+          reader.onload = function (ev) {
+            var img = new Image();
+            img.onerror = function () {
+              callback(null, "Le fichier sélectionné n'est pas une image valide.");
+            };
+            img.onload = function () {
+              try {
+                var srcW = img.naturalWidth || img.width || 1;
+                var srcH = img.naturalHeight || img.height || 1;
+                var targetW = srcW;
+                var targetH = srcH;
+
+                if (srcW > maxWidth) {
+                  targetW = maxWidth;
+                  targetH = Math.round((srcH * maxWidth) / srcW);
+                }
+
+                var canvas = document.createElement("canvas");
+                canvas.width = Math.max(1, targetW);
+                canvas.height = Math.max(1, targetH);
+
+                var ctx = canvas.getContext("2d");
+                if (!ctx) {
+                  callback(null, "Canvas indisponible pour la compression.");
+                  return;
+                }
+
+                ctx.fillStyle = "#FFFFFF";
+                ctx.fillRect(0, 0, canvas.width, canvas.height);
+                ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+                var dataUrl = canvas.toDataURL("image/jpeg", quality);
+                callback(dataUrl, null, canvas.width, canvas.height);
+              } catch (canvasErr) {
+                callback(null, "Erreur lors du redimensionnement de l'image.");
+              }
+            };
+            img.src = ev.target.result;
+          };
+          reader.readAsDataURL(file);
+        } catch (err) {
+          callback(null, "Erreur inattendue lors du traitement de l'image.");
+        }
       }
 
       /* ------------------------------------------------------------------------
@@ -1248,14 +1377,20 @@
 
         addAd: function (adPayload) {
           var isVip = adPayload.status === "VIP";
+          var resolvedImage = adPayload.imageSrc
+            ? adPayload.imageSrc
+            : getCategoryFallbackImage(adPayload.category, isVip, adPayload.title);
+
           var record = Object.assign({}, adPayload, {
             id: (isVip ? "vip-" : "ad-") + Date.now() + "-" + Math.floor(Math.random() * 1000),
             status: isVip ? "VIP" : "Standard",
             isVip: isVip,
             slot: isVip ? "top" : undefined,
-            photos: [buildSvgThumbnail(isVip ? "#D97706" : "#2563EB", adPayload.title)],
+            photos: [resolvedImage],
+            image: resolvedImage,
             createdAt: Date.now()
           });
+          delete record.imageSrc;
 
           if (isVip) {
             var vips = this.getVips();
@@ -1352,8 +1487,42 @@
         authenticated: false,
         activeTab: "ads",
         adSearch: "",
-        adStatusFilter: "all"
+        adStatusFilter: "all",
+        uploadedImageDataUrl: ""
       };
+
+      function refreshAdFormPreview() {
+        var previewImg = $("adImagePreview");
+        var statusEl = $("adImageStatus");
+        var urlInput = $("adImageUrl");
+        var catSelect = $("adCategory");
+        var titleInput = $("adTitle");
+        var statusSelect = $("adStatus");
+
+        if (!previewImg) return;
+
+        var isVip = statusSelect && statusSelect.value === "VIP";
+        var catVal = catSelect ? catSelect.value : "Téléphones & Tablettes";
+        var titleVal = titleInput && titleInput.value.trim() ? titleInput.value.trim() : catVal;
+        var urlVal = urlInput ? urlInput.value.trim() : "";
+
+        if (state.uploadedImageDataUrl) {
+          previewImg.src = state.uploadedImageDataUrl;
+          if (statusEl) statusEl.textContent = "Image importée et compressée prête pour l'enregistrement.";
+          return;
+        }
+
+        if (urlVal) {
+          previewImg.src = urlVal;
+          if (statusEl) statusEl.textContent = "Lien d'image externe défini.";
+          return;
+        }
+
+        previewImg.src = getCategoryFallbackImage(catVal, isVip, titleVal);
+        if (statusEl) {
+          statusEl.textContent = "Aperçu automatique (" + catVal + ") — aucune image personnalisée sélectionnée.";
+        }
+      }
 
       function $(id) {
         return document.getElementById(id);
@@ -1478,12 +1647,12 @@
           var ad = filtered[i];
           var thumb = (ad.photos && ad.photos.length > 0)
             ? ad.photos[0]
-            : buildSvgThumbnail(ad.isVip ? "#D97706" : "#2563EB", ad.title);
+            : (ad.image || getCategoryFallbackImage(ad.category, ad.isVip, ad.title));
 
           html +=
             '<article class="ad-manage-item' + (ad.isVip ? " is-vip" : "") + '">' +
               '<div class="ad-item-left">' +
-                '<img class="ad-item-thumb" src="' + thumb + '" alt="' + escapeHtml(ad.title) + '" />' +
+                '<img class="ad-item-thumb" src="' + escapeHtml(thumb) + '" alt="' + escapeHtml(ad.title) + '" onerror="this.onerror=null;this.src=\'' + escapeHtml(getCategoryFallbackImage(ad.category, ad.isVip, ad.title)) + '\';" />' +
                 '<div style="min-width:0;flex:1;">' +
                   '<div class="ad-item-title">' + escapeHtml(ad.title) + '</div>' +
                   '<div class="ad-item-meta">' +
@@ -1630,11 +1799,14 @@
           var facebook = $("adFacebook").value.trim();
           var status = $("adStatus").value;
           var description = $("adDescription").value.trim();
+          var urlVal = $("adImageUrl").value.trim();
 
           if (!title || !price || !description) {
             showFeedback("adFormFeedback", "Veuillez renseigner au minimum le titre, le prix et la description.", true);
             return;
           }
+
+          var finalImageSrc = state.uploadedImageDataUrl || urlVal || "";
 
           AdminStore.addAd({
             title: title,
@@ -1645,13 +1817,69 @@
             phone: phone,
             facebook: facebook,
             status: status,
-            description: description
+            description: description,
+            imageSrc: finalImageSrc
           });
 
           $("addAdForm").reset();
+          state.uploadedImageDataUrl = "";
+          refreshAdFormPreview();
           renderAllDashboard();
           showFeedback("adFormFeedback", "Annonce enregistrée avec succès (" + status + ").", false);
           showToast("✅ Annonce ajoutée.");
+        });
+
+        // Import image avec compression automatique (max 700px, JPEG 0.75)
+        $("adImageFile").addEventListener("change", function (e) {
+          var file = e.target.files && e.target.files[0];
+          if (!file) return;
+
+          if (!file.type || file.type.indexOf("image/") !== 0) {
+            showFeedback("adFormFeedback", "Veuillez choisir un fichier image valide.", true);
+            $("adImageFile").value = "";
+            return;
+          }
+
+          compressImageFile(file, 700, 0.75, function (compressedDataUrl, errMsg, w, h) {
+            if (errMsg || !compressedDataUrl) {
+              showFeedback("adFormFeedback", errMsg || "Erreur de traitement d'image.", true);
+              return;
+            }
+            hideFeedback("adFormFeedback");
+            state.uploadedImageDataUrl = compressedDataUrl;
+            $("adImageUrl").value = "";
+            refreshAdFormPreview();
+            if ($("adImageStatus")) {
+              $("adImageStatus").textContent = "Image compressée (" + w + "x" + h + "px, JPEG 0.75) prête.";
+            }
+          });
+        });
+
+        // Mise à jour aperçu lors saisie URL, catégorie, titre ou statut
+        $("adImageUrl").addEventListener("input", function () {
+          if ($("adImageUrl").value.trim()) {
+            state.uploadedImageDataUrl = "";
+            $("adImageFile").value = "";
+          }
+          refreshAdFormPreview();
+        });
+
+        $("adCategory").addEventListener("change", refreshAdFormPreview);
+        $("adStatus").addEventListener("change", refreshAdFormPreview);
+        $("adTitle").addEventListener("input", refreshAdFormPreview);
+
+        $("adImagePreview").addEventListener("error", function () {
+          var isVip = $("adStatus") && $("adStatus").value === "VIP";
+          var catVal = $("adCategory") ? $("adCategory").value : "Téléphones & Tablettes";
+          $("adImagePreview").src = getCategoryFallbackImage(catVal, isVip, catVal);
+        });
+
+        // Effacer l'image choisie
+        $("btnClearAdImage").addEventListener("click", function () {
+          state.uploadedImageDataUrl = "";
+          $("adImageFile").value = "";
+          $("adImageUrl").value = "";
+          refreshAdFormPreview();
         });
 
         // Filtres liste annonces
@@ -1783,6 +2011,7 @@
             wasLogged = false;
           }
           setAuthenticated(wasLogged);
+          refreshAdFormPreview();
         } catch (err) {
           console.error("Erreur initialisation Admin Marché Phone:", err);
         }
