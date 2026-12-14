@@ -610,8 +610,8 @@
             </div>
 
             <div class="field">
-              <label for="adFacebook">Lien ou nom Facebook</label>
-              <input type="text" id="adFacebook" placeholder="Ex: facebook.com/marchephone" />
+              <label for="adFacebook">Lien ou nom Facebook du vendeur / VIP</label>
+              <input type="text" id="adFacebook" placeholder="Ex: https://facebook.com/nom.vendeur" />
             </div>
 
             <div class="field full">
@@ -757,6 +757,12 @@
           .replace(/'/g, '&#39;');
       }
 
+      function cleanFacebookInput(val) {
+        const raw = String(val || '').trim();
+        if (!raw) return '';
+        return raw.replace(/\s+/g, '');
+      }
+
       function showToast(msg) {
         const old = document.querySelector('.toast');
         if (old) old.remove();
@@ -776,8 +782,8 @@
           ? obj.phone.trim()
           : (obj.contact && typeof obj.contact.phone === 'string' ? obj.contact.phone.trim() : '');
         const facebook = typeof obj.facebook === 'string'
-          ? obj.facebook.trim()
-          : (obj.contact && typeof obj.contact.facebook === 'string' ? obj.contact.facebook.trim() : '');
+          ? cleanFacebookInput(obj.facebook)
+          : (obj.contact && typeof obj.contact.facebook === 'string' ? cleanFacebookInput(obj.contact.facebook) : '');
 
         return {
           id: String(obj.id || ('ad-' + Date.now() + '-' + Math.random().toString(36).slice(2, 6))),
@@ -1042,7 +1048,7 @@
           const price = document.getElementById('adPrice').value.trim();
           const wilaya = document.getElementById('adWilaya').value;
           const phone = document.getElementById('adPhone').value.trim();
-          const facebook = document.getElementById('adFacebook').value.trim();
+          const facebook = cleanFacebookInput(document.getElementById('adFacebook').value);
           const description = document.getElementById('adDescription').value.trim();
           const isVip = document.getElementById('adIsVip').checked;
           const urlImage = document.getElementById('adImageUrl').value.trim();
