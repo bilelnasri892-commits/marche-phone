@@ -343,13 +343,52 @@
     .vip-link-btn {
       font-size: 11px;
       font-weight: 700;
-      padding: 4px 8px;
+      padding: 5px 10px;
       border-radius: 6px;
       background: #fff;
       border: 1px solid #F59E0B;
       color: #92400E;
       text-decoration: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
     }
+
+    .vip-link-btn.fb-btn {
+      background: #1877F2;
+      border-color: #1877F2;
+      color: #fff;
+    }
+
+    .vip-link-btn.msg-btn {
+      background: #0084FF;
+      border-color: #0084FF;
+      color: #fff;
+    }
+
+    .detail-contact-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+
+    .contact-action-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 12px;
+      border-radius: 8px;
+      font-size: 12.5px;
+      font-weight: 700;
+      text-decoration: none;
+      color: #fff;
+    }
+
+    .contact-fb { background: #1877F2; }
+    .contact-msg { background: #0084FF; }
+    .contact-wa { background: #16A34A; }
 
     .section-header {
       display: flex;
@@ -952,7 +991,7 @@
           wilaya: 'Alger',
           description: 'État impeccable, batterie excellente, câble inclus.',
           phone: '0551234567',
-          facebook: 'facebook.com/marchephone.dz',
+          facebook: 'https://facebook.com/marchephone.dz',
           isVip: true,
           image: '',
           pin: '1234',
@@ -1049,6 +1088,49 @@
           .replace(/>/g, '&gt;')
           .replace(/"/g, '&quot;')
           .replace(/'/g, '&#39;');
+      }
+
+      function buildFacebookLinks(rawFb) {
+        const clean = String(rawFb || '').trim();
+        if (!clean) return { fbUrl: '', msgUrl: '' };
+
+        let normalized = clean;
+        if (!/^https?:\/\//i.test(normalized)) {
+          if (/^(www\.)?(facebook|fb)\.com\//i.test(normalized)) {
+            normalized = 'https://' + normalized;
+          } else {
+            const handle = normalized.replace(/^@+/, '');
+            normalized = 'https://www.facebook.com/' + encodeURIComponent(handle);
+          }
+        }
+
+        let fbUrl = '';
+        try {
+          const parsed = new URL(normalized);
+          if (parsed.protocol === 'http:' || parsed.protocol === 'https:') {
+            fbUrl = parsed.toString();
+          }
+        } catch (_) {
+          fbUrl = '';
+        }
+
+        if (!fbUrl) return { fbUrl: '', msgUrl: '' };
+
+        let msgUrl = '';
+        try {
+          const u = new URL(fbUrl);
+          const idParam = u.searchParams.get('id');
+          const pathParts = u.pathname.split('/').filter(Boolean);
+          if (idParam && /^\d+$/.test(idParam)) {
+            msgUrl = 'https://m.me/' + idParam;
+          } else if (pathParts.length > 0 && pathParts[0].toLowerCase() !== 'profile.php') {
+            msgUrl = 'https://m.me/' + encodeURIComponent(pathParts[0]);
+          }
+        } catch (_) {
+          msgUrl = '';
+        }
+
+        return { fbUrl, msgUrl };
       }
 
       function getCategoryMeta(catName) {
@@ -1336,7 +1418,8 @@
         const imgSrc = getAdImageSrc(ad);
         const fallbackSrc = makeCategoryDrawingSvg(ad.category);
         const cleanPhone = (ad.phone || '').replace(/[^0-9+]/g, '');
-        const waHref = cleanPhone ? `https://wa.me/${cleanPhone.replace(/^\+/, '')}` : 'https://wa.me/213550000000';
+        const waHref = cleanPhone ? `https://wa.me/${cleanPhone.replace(/^\+/, '')}` : '';
+        const { fbUrl, msgUrl } = buildFacebookLinks(ad.facebook);
 
         return `
           <div class="vip-card">
@@ -1351,11 +1434,9 @@
                 <div class="vip-price">${escapeHtml(ad.price)}</div>
                 <div class="vip-desc">${escapeHtml(ad.description)}</div>
                 <div class="vip-links">
-                  <a class="vip-link-btn" href="${escapeHtml(waHref)}" target="_blank" rel="noopener">WhatsApp</a>
-                  <a class="vip-link-btn" href="https://facebook.com" target="_blank" rel="noopener">Facebook</a>
-                  <a class="vip-link-btn" href="https://instagram.com" target="_blank" rel="noopener">Instagram</a>
-                  <a class="vip-link-btn" href="https://tiktok.com" target="_blank" rel="noopener">TikTok</a>
-                  <a class="vip-link-btn" href="https://maps.google.com" target="_blank" rel="noopener">Google Maps</a>
+                  ${fbUrl ? `<a class="vip-link-btn fb-btn" href="${escapeHtml(fbUrl)}" target="_blank" rel="noopener noreferrer">Facebook</a>` : ''}
+                  ${msgUrl ? `<a class="vip-link-btn msg-btn" href="${escapeHtml(msgUrl)}" target="_blank" rel="noopener noreferrer">Messenger</a>` : ''}
+                  ${waHref ? `<a class="vip-link-btn" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp</a>` : ''}
                 </div>
               </div>
             </div>
@@ -1467,6 +1548,15 @@
 
         const gallery = ad.images && ad.images.length > 0 ? ad.images : [getAdImageSrc(ad)];
         const fallback = makeCategoryDrawingSvg(ad.category);
+        const { fbUrl, msgUrl } = buildFacebookLinks(ad.facebook);
+        const cleanPhone = (ad.phone || '').replace(/[^0-9+]/g, '');
+        const waHref = cleanPhone ? `https://wa.me/${cleanPhone.replace(/^\+/, '')}` : '';
+
+        const actionButtonsHtml = [
+          fbUrl ? `<a class="contact-action-btn contact-fb" href="${escapeHtml(fbUrl)}" target="_blank" rel="noopener noreferrer">Facebook</a>` : '',
+          msgUrl ? `<a class="contact-action-btn contact-msg" href="${escapeHtml(msgUrl)}" target="_blank" rel="noopener noreferrer">Messenger</a>` : '',
+          waHref ? `<a class="contact-action-btn contact-wa" href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer">WhatsApp (${escapeHtml(ad.phone)})</a>` : ''
+        ].filter(Boolean).join('');
 
         document.getElementById('detailTitle').textContent = ad.title;
         document.getElementById('detailBody').innerHTML = `
@@ -1477,11 +1567,10 @@
           <div style="font-size: 16px; font-weight: 800; color: var(--primary); margin-bottom: 4px;">${escapeHtml(ad.price)}</div>
           <div style="font-size: 12px; color: var(--muted); margin-bottom: 10px;">${escapeHtml(ad.category)} • ${escapeHtml(ad.wilaya)} • ${escapeHtml(ad.condition)}</div>
           <p style="font-size: 13px; margin-bottom: 12px;">${escapeHtml(ad.description)}</p>
-          <div style="font-size: 12.5px; margin-bottom: 12px; background: var(--bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);">
-            ${ad.phone ? `<div><strong>Téléphone / WhatsApp :</strong> ${escapeHtml(ad.phone)}</div>` : ''}
-            ${ad.facebook ? `<div><strong>Facebook :</strong> ${escapeHtml(ad.facebook)}</div>` : ''}
-            ${!ad.phone && !ad.facebook ? '<div>Contact disponible via messagerie.</div>' : ''}
-          </div>
+          ${actionButtonsHtml
+            ? `<div class="detail-contact-actions">${actionButtonsHtml}</div>`
+            : `<div style="font-size: 12.5px; margin-bottom: 12px; background: var(--bg); padding: 8px 10px; border-radius: 8px; border: 1px solid var(--border);">Contact disponible via messagerie.</div>`
+          }
           <button type="button" class="ad-del-btn" style="padding: 8px; font-size: 12px;" data-delete-id="${escapeHtml(ad.id)}">Vendu / Supprimer</button>
         `;
 
